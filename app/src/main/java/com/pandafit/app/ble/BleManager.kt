@@ -59,6 +59,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
+/** 0.1.9: mensajes del registro de la pulsera en es, en, pt, fr, it, de. */
+private fun tl(es: String, en: String, pt: String, fr: String, it: String, de: String) =
+    com.pandafit.app.ai.Idioma.tr(es, en, pt, fr, it, de)
+
 class BleManager(context: Context) {
 
     /**
@@ -153,13 +157,13 @@ class BleManager(context: Context) {
             LecturaSueno.lecturaCompleta(sueno?.despertarMin, ahora.hour * 60 + ahora.minute, pasosHoy)
         ) {
             suenoPrefs.edit().putString("completo", hoyKey()).apply()
-            _log.tryEmit("Sueño de anoche completo: ya no se pide más hoy")
+            _log.tryEmit(tl("Sueño de anoche completo: ya no se pide más hoy", "Last night's sleep complete: no more requests today", "Sono da noite completo: não se pede mais hoje", "Sommeil de la nuit complet : plus de demande aujourd'hui", "Sonno della notte completo: oggi non si chiede più", "Schlaf der letzten Nacht vollständig: heute keine weitere Abfrage"))
             return
         }
         val g = gatt ?: return
         if (_state.value != BleState.CONNECTED || familia?.aceptaComandosMoyoung != true) return
         if (!tocaLeerSuenoHoy()) return
-        scope.launch { pedirSueno(g, usarCanalK56(g), "Actualizando el sueño de anoche (cada hora hasta que te levantes)") }
+        scope.launch { pedirSueno(g, usarCanalK56(g), tl("Actualizando el sueño de anoche (cada hora hasta que te levantes)", "Updating last night's sleep (every hour until you get up)", "Atualizando o sono da noite (a cada hora até você levantar)", "Mise à jour du sommeil de la nuit (chaque heure jusqu'à ton lever)", "Aggiorno il sonno della notte (ogni ora finché non ti alzi)", "Schlaf der letzten Nacht wird aktualisiert (stündlich, bis du aufstehst)")) }
     }
 
     /** Ultima presion arterial medida por el reloj: (sistolica, diastolica). */
@@ -297,12 +301,12 @@ class BleManager(context: Context) {
                 _devices.value.filterNot { it.address == device.address } + item
             )
             if (previous == null) {
-                scope.launch { _log.emit("Encontrado: $label (${result.rssi} dBm)") }
+                scope.launch { _log.emit(tl("Encontrado", "Found", "Encontrado", "Trouvé", "Trovato", "Gefunden") + ": $label (${result.rssi} dBm)") }
             }
         }
 
         override fun onScanFailed(errorCode: Int) {
-            scope.launch { _log.emit("Escaneo fallido (codigo $errorCode)") }
+            scope.launch { _log.emit(tl("Escaneo fallido (código $errorCode)", "Scan failed (code $errorCode)", "Falha na busca (código $errorCode)", "Échec de la recherche (code $errorCode)", "Ricerca non riuscita (codice $errorCode)", "Suche fehlgeschlagen (Code $errorCode)")) }
             _state.value = BleState.ERROR
         }
     }
@@ -314,7 +318,7 @@ class BleManager(context: Context) {
     @SuppressLint("MissingPermission")
     fun startScan(aggressive: Boolean = true) {
         if (!hasBlePermissions()) {
-            scope.launch { _log.emit("Faltan permisos de Bluetooth cercano") }
+            scope.launch { _log.emit(tl("Faltan permisos de Bluetooth cercano", "Nearby Bluetooth permissions are missing", "Faltam permissões de Bluetooth próximo", "Autorisations Bluetooth à proximité manquantes", "Mancano i permessi Bluetooth nelle vicinanze", "Berechtigungen für Bluetooth in der Nähe fehlen")) }
             _state.value = BleState.ERROR
             return
         }
@@ -345,7 +349,7 @@ class BleManager(context: Context) {
         runCatching { scanner.startScan(filters, settings, scanCallback) }
             .onFailure {
                 _state.value = BleState.ERROR
-                scope.launch { _log.emit("No se pudo escanear: ${it.message}") }
+                scope.launch { _log.emit(tl("No se pudo escanear", "Couldn't scan", "Não foi possível buscar", "Recherche impossible", "Impossibile cercare", "Suche nicht möglich") + ": ${it.message}") }
             }
 
         // El escaneo agresivo se corta solo a los 20 s para no gastar bateria.
@@ -423,7 +427,7 @@ class BleManager(context: Context) {
         _state.value = BleState.CONNECTING
         // El buffer de reensamblado pertenece al enlace anterior.
         reassemblyBuffer = ByteArray(0)
-        scope.launch { _log.emit("Conectando a $address ...") }
+        scope.launch { _log.emit(tl("Conectando a", "Connecting to", "Conectando a", "Connexion à", "Connessione a", "Verbinde mit") + " $address ...") }
         closeGatt()
         familia = null
         val token = ++connectToken
@@ -435,7 +439,7 @@ class BleManager(context: Context) {
         }.getOrNull()
         if (gatt == null) {
             _state.value = BleState.ERROR
-            scope.launch { _log.emit("Android rechazo la conexion GATT") }
+            scope.launch { _log.emit(tl("Android rechazó la conexión GATT", "Android rejected the GATT connection", "O Android recusou a conexão GATT", "Android a refusé la connexion GATT", "Android ha rifiutato la connessione GATT", "Android hat die GATT-Verbindung abgelehnt")) }
             return
         }
         connectedDevice = device
@@ -456,7 +460,7 @@ class BleManager(context: Context) {
             delay(15_000)
             // Solo actua sobre SU intento: un timeout viejo no debe cortar uno nuevo.
             if (token == connectToken && _state.value == BleState.CONNECTING) {
-                _log.emit("La conexion tardo demasiado: reintentando")
+                _log.emit(tl("La conexión tardó demasiado: reintentando", "Connection took too long: retrying", "A conexão demorou demais: tentando de novo", "La connexion a pris trop de temps : nouvel essai", "La connessione ha impiegato troppo: riprovo", "Verbindung dauerte zu lange: neuer Versuch"))
                 closeGatt()
                 _state.value = BleState.RECONNECTING
                 scheduleReconnect()
@@ -472,7 +476,7 @@ class BleManager(context: Context) {
     fun disconnect() {
         autoReconnect = false
         watchdogJob?.cancel()
-        scope.launch { _log.emit("Desconectado por el usuario") }
+        scope.launch { _log.emit(tl("Desconectado por el usuario", "Disconnected by the user", "Desconectado pelo usuário", "Déconnecté par l'utilisateur", "Disconnesso dall'utente", "Vom Nutzer getrennt")) }
         closeGatt()
         _state.value = BleState.DISCONNECTED
     }
@@ -509,14 +513,14 @@ class BleManager(context: Context) {
                     lastPacketAt = System.currentTimeMillis()
                     _state.value = BleState.CONNECTED
                     scope.launch {
-                        _log.emit("Conectado: ${connectedName.ifBlank { "banda" }}")
+                        _log.emit(tl("Conectado", "Connected", "Conectado", "Connecté", "Connesso", "Verbunden") + ": " + connectedName.ifBlank { tl("banda", "band", "pulseira", "bracelet", "braccialetto", "Armband") })
                     }
                     watchdogJob?.cancel()
                     scope.launch { prepararEnlace(g) }
                 }
                 newState == BluetoothProfile.STATE_CONNECTED -> {
                     // "Conectado" con error (p. ej. 133): el enlace no sirve.
-                    scope.launch { _log.emit("Conexion con error (status=$status): reintentando") }
+                    scope.launch { _log.emit(tl("Conexión con error", "Connection error", "Erro na conexão", "Erreur de connexion", "Errore di connessione", "Verbindungsfehler") + " (status=$status): " + tl("reintentando", "retrying", "tentando de novo", "nouvel essai", "riprovo", "neuer Versuch")) }
                     _state.value = BleState.RECONNECTING
                     closeGatt()
                     scheduleReconnect("status $status")
@@ -526,7 +530,7 @@ class BleManager(context: Context) {
                     // Status 0 = desconexion normal; 8 = enlace perdido por
                     // supervision (fuera de rango); 19 = el periferico termino;
                     // 133 = fallo generico de la pila (muy comun, se reintenta).
-                    scope.launch { _log.emit("Enlace caido (status=$status)") }
+                    scope.launch { _log.emit(tl("Enlace caído", "Link lost", "Conexão perdida", "Liaison perdue", "Collegamento perso", "Verbindung verloren") + " (status=$status)") }
                     watchdogJob?.cancel()
                     closeGatt()
                     scheduleReconnect()
@@ -535,7 +539,7 @@ class BleManager(context: Context) {
         }
 
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
-            scope.launch { _log.emit("MTU negociado: $mtu (status $status)") }
+            scope.launch { _log.emit(tl("MTU negociado", "MTU negotiated", "MTU negociado", "MTU négocié", "MTU negoziato", "MTU ausgehandelt") + ": $mtu (status $status)") }
             completeOp(status == BluetoothGatt.GATT_SUCCESS)
         }
 
@@ -626,19 +630,19 @@ class BleManager(context: Context) {
         }
         if (gatt !== g) return
         if (!descubierto || g.services.isNullOrEmpty()) {
-            _log.emit("No se pudieron leer los servicios del reloj: reconectando")
+            _log.emit(tl("No se pudieron leer los servicios del reloj: reconectando", "Couldn't read the watch services: reconnecting", "Não foi possível ler os serviços do relógio: reconectando", "Impossible de lire les services de la montre : reconnexion", "Impossibile leggere i servizi dell'orologio: riconnessione", "Dienste der Uhr nicht lesbar: neu verbinden"))
             closeGatt()
             _state.value = BleState.RECONNECTING
             scheduleReconnect("sin servicios")
             return
         }
-        _log.emit("Servicios descubiertos: ${g.services.size}")
+        _log.emit(tl("Servicios descubiertos", "Services found", "Serviços encontrados", "Services trouvés", "Servizi trovati", "Gefundene Dienste") + ": ${g.services.size}")
         Log.i(TAG, dumpGattServices(g))
 
         val detectada = BleProtocol.detectarFamilia(g.services.map { it.uuid }.toSet())
         familia = detectada
         infoDispositivo.clear()
-        _log.emit("Reloj detectado: ${detectada.etiqueta}")
+        _log.emit(tl("Reloj detectado", "Watch detected", "Relógio detectado", "Montre détectée", "Orologio rilevato", "Uhr erkannt") + ": ${detectada.etiqueta}")
 
         subscribeToKnownCharacteristics(g)
         if (gatt !== g) return
@@ -689,8 +693,8 @@ class BleManager(context: Context) {
             }
         }
         _log.emit(
-            if (subscribed > 0) "Suscrito a $subscribed canal(es) de datos"
-            else "Este dispositivo no publica notificaciones estandar"
+            if (subscribed > 0) tl("Suscrito a $subscribed canal(es) de datos", "Subscribed to $subscribed data channel(s)", "Inscrito em $subscribed canal(is) de dados", "Abonné à $subscribed canal(aux) de données", "Iscritto a $subscribed canale/i di dati", "$subscribed Datenkanal/-kanäle abonniert")
+            else tl("Este dispositivo no publica notificaciones estándar", "This device doesn't publish standard notifications", "Este dispositivo não publica notificações padrão", "Cet appareil ne publie pas de notifications standard", "Questo dispositivo non pubblica notifiche standard", "Dieses Gerät sendet keine Standardbenachrichtigungen")
         )
     }
 
@@ -752,8 +756,8 @@ class BleManager(context: Context) {
             comandosRespondidos.clear()
             if (aceptaComandos) {
                 _log.emit(
-                    if (esK56) "Canal de comandos: FEC9 (perfil K56)"
-                    else "Canal de comandos: FEE2 (DaFit)"
+                    if (esK56) tl("Canal de comandos", "Command channel", "Canal de comandos", "Canal de commandes", "Canale comandi", "Befehlskanal") + ": FEC9 (K56)"
+                    else tl("Canal de comandos", "Command channel", "Canal de comandos", "Canal de commandes", "Canale comandi", "Befehlskanal") + ": FEE2 (DaFit)"
                 )
             }
             if (!aceptaComandos) {
@@ -761,7 +765,7 @@ class BleManager(context: Context) {
                 // comandos DaFit (antes se escribian en el primer canal
                 // escribible y podian confundir o bloquear al reloj). Solo se
                 // escucha el pulso/SpO2 estandar y se lee la bateria.
-                _log.emit("Modo solo escucha: pulso, SpO2 y bateria estandar")
+                _log.emit(tl("Modo solo escucha: pulso, SpO2 y batería estándar", "Listen-only mode: standard heart rate, SpO2 and battery", "Modo só escuta: frequência, SpO2 e bateria padrão", "Mode écoute seule : fréquence, SpO2 et batterie standard", "Modalità solo ascolto: battito, SpO2 e batteria standard", "Nur-Zuhören-Modus: Standard-Puls, SpO2 und Akku"))
             } else {
                 // PROTECCION DE DATOS DEL RELOJ (v9): al conectar o reconectar ya
                 // NO se escribe NINGUNA orden en el reloj. Hasta la v8 se enviaban
@@ -771,12 +775,12 @@ class BleManager(context: Context) {
                 // verificada en este firmware, asi que la app solo LEE canales
                 // pasivos (pasos 0xFEE1, bateria, info) y escucha lo que el reloj
                 // publique por su cuenta (presion, pasos WeChat, pulso estandar).
-                _log.emit("Conexion en modo solo lectura: no se escribe nada en el reloj")
+                _log.emit(tl("Conexión en modo solo lectura: no se escribe nada en el reloj", "Read-only connection: nothing is written to the watch", "Conexão só leitura: nada é gravado no relógio", "Connexion en lecture seule : rien n'est écrit sur la montre", "Connessione in sola lettura: non si scrive nulla sull'orologio", "Nur-Lese-Verbindung: Es wird nichts auf die Uhr geschrieben"))
                 // UNICA excepcion, pedida por el usuario: el sueno, 1 vez al dia.
                 // Se marca como pedido ANTES de enviar: si la respuesta se pierde,
                 // una reconexion no vuelve a pedirlo (no se insiste al reloj).
                 // 0.1.6: de 6:00 a 13:00, cada hora hasta que te levantes.
-                if (tocaLeerSuenoHoy()) pedirSueno(g, esK56, "Leyendo el sueño de anoche")
+                if (tocaLeerSuenoHoy()) pedirSueno(g, esK56, tl("Leyendo el sueño de anoche", "Reading last night's sleep", "Lendo o sono da noite", "Lecture du sommeil de la nuit", "Lettura del sonno della notte", "Schlaf der letzten Nacht wird gelesen"))
             }
             // IMPORTANTE: al conectar ya NO se arranca la medicion de pulso ni de
             // SpO2. Antes se hacia en cada conexion y reconexion y el reloj se
@@ -1005,7 +1009,7 @@ class BleManager(context: Context) {
             BleProtocol.GENERIC_DEVICE_NAME -> {
                 val name = BleProtocol.parseDeviceName(data)
                 if (name.isNotBlank()) {
-                    scope.launch { _log.emit("Dispositivo: $name") }
+                    scope.launch { _log.emit(tl("Dispositivo", "Device", "Dispositivo", "Appareil", "Dispositivo", "Gerät") + ": $name") }
                 }
             }
             BleProtocol.MANUFACTURER_NAME, BleProtocol.MODEL_NUMBER, BleProtocol.FIRMWARE_REVISION -> {
@@ -1078,7 +1082,7 @@ class BleManager(context: Context) {
             reassemblyBuffer + data
         }
         if (reassemblyBuffer.size > BleProtocol.MAX_TRAMA) {
-            _log.tryEmit("Trama demasiado grande; se descarta el buffer")
+            _log.tryEmit(tl("Trama demasiado grande; se descarta el buffer", "Frame too large; buffer discarded", "Quadro grande demais; buffer descartado", "Trame trop grande ; tampon ignoré", "Frame troppo grande; buffer scartato", "Rahmen zu groß; Puffer verworfen"))
             reassemblyBuffer = ByteArray(0)
             return
         }
@@ -1117,7 +1121,7 @@ class BleManager(context: Context) {
             BleProtocol.leerPasosCanal(data)?.let { (pasos, _, _) ->
                 if (pasos > 0) {
                     _stepsFromBand.value = maxOf(pasos, _stepsFromBand.value ?: 0)
-                    scope.launch { _log.emit("Pasos del reloj: $pasos") }
+                    scope.launch { _log.emit(tl("Pasos del reloj", "Watch steps", "Passos do relógio", "Pas de la montre", "Passi dell'orologio", "Schritte der Uhr") + ": $pasos") }
                 }
             }
             return
@@ -1168,7 +1172,7 @@ class BleManager(context: Context) {
         // entiende lo que se le pide (clave para diagnosticar desde el movil).
         if (comandosRespondidos.add(paquete.comando)) {
             _log.tryEmit(
-                "Respuesta del reloj: cmd 0x${paquete.comando.toString(16).uppercase()} " +
+                tl("Respuesta del reloj", "Watch reply", "Resposta do relógio", "Réponse de la montre", "Risposta dell'orologio", "Antwort der Uhr") + ": cmd 0x${paquete.comando.toString(16).uppercase()} " +
                     "(${paquete.payload.size} bytes)"
             )
         }
@@ -1198,14 +1202,14 @@ class BleManager(context: Context) {
                 val dia = paquete.payload.firstOrNull()?.toInt()?.and(0xFF)
                 if (dia == BleProtocol.Arg.SUENO_AYER || dia == BleProtocol.Arg.SUENO_ANTEAYER) {
                     BleProtocol.leerSueno(paquete.payload)?.let { s ->
-                        scope.launch { _log.emit("Sueño de noches anteriores: ${formatoSueno(s)}") }
+                        scope.launch { _log.emit(tl("Sueño de noches anteriores", "Sleep from previous nights", "Sono das noites anteriores", "Sommeil des nuits précédentes", "Sonno delle notti precedenti", "Schlaf der vorigen Nächte") + ": ${formatoSueno(s)}") }
                     }
                 } else {
                     BleProtocol.leerPasosCanal(
                         if (paquete.payload.size % 3 == 1) paquete.payload.copyOfRange(1, paquete.payload.size)
                         else paquete.payload
                     )?.let { (pasos, _, _) ->
-                        if (pasos > 0) scope.launch { _log.emit("Pasos de ayer segun el reloj: $pasos") }
+                        if (pasos > 0) scope.launch { _log.emit(tl("Pasos de ayer según el reloj", "Yesterday's steps from the watch", "Passos de ontem segundo o relógio", "Pas d'hier selon la montre", "Passi di ieri secondo l'orologio", "Schritte von gestern laut Uhr") + ": $pasos") }
                     }
                 }
             }
@@ -1215,10 +1219,10 @@ class BleManager(context: Context) {
                 if (sueno != null) {
                     _sleepFromBand.value = sueno
                     guardarSueno(sueno)
-                    scope.launch { _log.emit("Sueño del reloj guardado en Panda Fit: ${formatoSueno(sueno)}") }
+                    scope.launch { _log.emit(tl("Sueño del reloj guardado en Panda Fit", "Watch sleep saved in Panda Fit", "Sono do relógio salvo no Panda Fit", "Sommeil de la montre enregistré dans Panda Fit", "Sonno dell'orologio salvato in Panda Fit", "Schlaf der Uhr in Panda Fit gespeichert") + ": ${formatoSueno(sueno)}") }
                 } else if (paquete.payload.size > 1) {
                     scope.launch {
-                        _log.emit("Sueño recibido pero no se pudo leer (${paquete.payload.size} bytes)")
+                        _log.emit(tl("Sueño recibido pero no se pudo leer", "Sleep received but couldn't be read", "Sono recebido, mas não foi possível ler", "Sommeil reçu mais illisible", "Sonno ricevuto ma illeggibile", "Schlaf empfangen, aber nicht lesbar") + " (${paquete.payload.size} bytes)")
                     }
                 }
             }
@@ -1226,14 +1230,14 @@ class BleManager(context: Context) {
             BleProtocol.Cmd.PRESION -> {
                 BleProtocol.leerPresion(paquete.payload)?.let { (sis, dia) ->
                     _presion.value = sis to dia
-                    scope.launch { _log.emit("Presion: $sis/$dia mmHg") }
+                    scope.launch { _log.emit(tl("Presión", "Blood pressure", "Pressão", "Tension", "Pressione", "Blutdruck") + ": $sis/$dia mmHg") }
                 }
             }
         }
 
         // Fin de transaccion: {0x00}. Sirve para saber que el reloj ha terminado.
         if (BleProtocol.esFinDeTransaccion(paquete)) {
-            scope.launch { _log.emit("Reloj: fin de transaccion (cmd 0x${paquete.comando.toString(16)})") }
+            scope.launch { _log.emit(tl("Reloj: fin de transacción", "Watch: end of transaction", "Relógio: fim da transação", "Montre : fin de transaction", "Orologio: fine transazione", "Uhr: Ende der Übertragung") + " (cmd 0x${paquete.comando.toString(16)})") }
         }
 
         if (cambio) {
@@ -1268,7 +1272,7 @@ class BleManager(context: Context) {
         scope.launch {
             val detalle = if (motivo != null) " ($motivo)" else ""
             _log.emit(
-                "Reintento $reconnectAttempts en ${esperaMs / 1000}s$detalle" +
+                tl("Reintento $reconnectAttempts en ${esperaMs / 1000}s", "Retry $reconnectAttempts in ${esperaMs / 1000}s", "Nova tentativa $reconnectAttempts em ${esperaMs / 1000}s", "Nouvel essai $reconnectAttempts dans ${esperaMs / 1000}s", "Tentativo $reconnectAttempts tra ${esperaMs / 1000}s", "Versuch $reconnectAttempts in ${esperaMs / 1000}s") + detalle +
                     if (usarAutoConnect) " [autoConnect]" else " [directo]"
             )
             delay(esperaMs)
@@ -1310,7 +1314,7 @@ class BleManager(context: Context) {
                 }
                 fallos++
                 if (fallos >= 2 && gatt === g) {
-                    _log.emit("El reloj no responde: reconectando")
+                    _log.emit(tl("El reloj no responde: reconectando", "The watch isn't responding: reconnecting", "O relógio não responde: reconectando", "La montre ne répond pas : reconnexion", "L'orologio non risponde: riconnessione", "Die Uhr antwortet nicht: neu verbinden"))
                     closeGatt()
                     _state.value = BleState.RECONNECTING
                     scheduleReconnect("sin respuesta")
@@ -1330,7 +1334,7 @@ class BleManager(context: Context) {
             val esK56 = usarCanalK56(g)
             if (familia?.aceptaComandosMoyoung != true) {
                 // Perfil estandar: el pulso llega solo por notificacion.
-                _log.emit("Este reloj envia el pulso por su cuenta; mira la pantalla del reloj")
+                _log.emit(tl("Este reloj envía el pulso por su cuenta; mira la pantalla del reloj", "This watch sends heart rate on its own; check the watch screen", "Este relógio envia a frequência sozinho; veja a tela do relógio", "Cette montre envoie la fréquence d'elle-même ; regarde l'écran de la montre", "Questo orologio invia il battito da solo; guarda lo schermo dell'orologio", "Diese Uhr sendet den Puls selbst; schau auf das Display der Uhr"))
                 readIfPresent(g, BleProtocol.BATTERY_LEVEL)
                 return@launch
             }
@@ -1359,7 +1363,7 @@ class BleManager(context: Context) {
      */
     private fun ordenManual(cmd: Int, payload: ByteArray, aviso: String) {
         val g = gatt ?: run {
-            _log.tryEmit("Conecta la pulsera primero")
+            _log.tryEmit(tl("Conecta la pulsera primero", "Connect the band first", "Conecte a pulseira primeiro", "Connecte d'abord le bracelet", "Collega prima il braccialetto", "Verbinde zuerst das Armband"))
             return
         }
         val ahora = System.currentTimeMillis()
@@ -1367,7 +1371,7 @@ class BleManager(context: Context) {
         ultimaOrdenManual = ahora
         scope.launch {
             if (familia?.aceptaComandosMoyoung != true) {
-                _log.emit("Este reloj no admite esta medicion desde la app")
+                _log.emit(tl("Este reloj no admite esta medición desde la app", "This watch doesn't support this measurement from the app", "Este relógio não aceita esta medição pelo app", "Cette montre ne permet pas cette mesure depuis l'appli", "Questo orologio non supporta questa misurazione dall'app", "Diese Uhr unterstützt diese Messung über die App nicht"))
                 return@launch
             }
             _log.emit(aviso)
@@ -1378,19 +1382,19 @@ class BleManager(context: Context) {
     /** Medir el pulso ahora (~20-30 s). */
     fun requestHeartRate() = ordenManual(
         BleProtocol.Cmd.PULSOS_VIVO, BleProtocol.payloadPulsosEnVivo(true),
-        "Midiendo pulso: no muevas la muneca ~30 s"
+        tl("Midiendo pulso: no muevas la muñeca ~30 s", "Measuring heart rate: keep your wrist still ~30 s", "Medindo a frequência: não mexa o pulso ~30 s", "Mesure de la fréquence : ne bouge pas le poignet ~30 s", "Misuro il battito: non muovere il polso ~30 s", "Puls wird gemessen: Handgelenk ~30 s ruhig halten")
     )
 
     /** Medir el oxigeno en sangre ahora (~30-40 s). */
     fun requestSpo2() = ordenManual(
         BleProtocol.Cmd.OXIGENO, BleProtocol.payloadOxigeno(true),
-        "Midiendo oxigeno: no muevas la muneca ~40 s"
+        tl("Midiendo oxígeno: no muevas la muñeca ~40 s", "Measuring oxygen: keep your wrist still ~40 s", "Medindo o oxigênio: não mexa o pulso ~40 s", "Mesure de l'oxygène : ne bouge pas le poignet ~40 s", "Misuro l'ossigeno: non muovere il polso ~40 s", "Sauerstoff wird gemessen: Handgelenk ~40 s ruhig halten")
     )
 
     /** Presion arterial (0x69): el resultado llega en ~40-60 s. */
     fun requestBloodPressure() = ordenManual(
         BleProtocol.Cmd.PRESION, BleProtocol.payloadPresion(true),
-        "Midiendo presion: deja el reloj quieto en la muneca ~1 min"
+        tl("Midiendo presión: deja el reloj quieto en la muñeca ~1 min", "Measuring blood pressure: keep the watch still on your wrist ~1 min", "Medindo a pressão: deixe o relógio parado no pulso ~1 min", "Mesure de la tension : garde la montre immobile au poignet ~1 min", "Misuro la pressione: tieni fermo l'orologio al polso ~1 min", "Blutdruck wird gemessen: Uhr ~1 Min. ruhig am Handgelenk lassen")
     )
 
     /**
@@ -1399,7 +1403,7 @@ class BleManager(context: Context) {
      * Si el reloj publica el sueno por su cuenta, se sigue recogiendo.
      */
     fun requestSleep() {
-        _log.tryEmit("Lectura de sueño desactivada: podia borrar el sueño del reloj")
+        _log.tryEmit(tl("Lectura de sueño desactivada: podía borrar el sueño del reloj", "Sleep reading disabled: it could erase the watch's sleep", "Leitura do sono desativada: podia apagar o sono do relógio", "Lecture du sommeil désactivée : elle pouvait effacer le sommeil de la montre", "Lettura del sonno disattivata: poteva cancellare il sonno dell'orologio", "Schlafabfrage deaktiviert: Sie konnte den Schlaf der Uhr löschen"))
     }
 
     /**
@@ -1411,16 +1415,16 @@ class BleManager(context: Context) {
         scope.launch {
             if (familia?.aceptaComandosMoyoung != true) {
                 readIfPresent(g, BleProtocol.BATTERY_LEVEL)
-                _log.emit("Reloj en modo solo escucha: no admite sincronizacion completa")
+                _log.emit(tl("Reloj en modo solo escucha: no admite sincronización completa", "Watch in listen-only mode: full sync not supported", "Relógio em modo só escuta: não aceita sincronização completa", "Montre en mode écoute seule : synchronisation complète impossible", "Orologio in sola ascolto: sincronizzazione completa non supportata", "Uhr im Nur-Zuhören-Modus: keine vollständige Synchronisierung"))
                 return@launch
             }
             // v9: "Sincronizar" solo LEE canales pasivos. Ya no escribe 0x33,
             // 0x35 ni 0x32 (con el K56 Pro real el sueno del reloj quedo a cero).
-            _log.emit("Leyendo datos del reloj (solo lectura)\u2026")
+            _log.emit(tl("Leyendo datos del reloj (solo lectura)", "Reading watch data (read-only)", "Lendo dados do relógio (só leitura)", "Lecture des données de la montre (lecture seule)", "Lettura dei dati dell'orologio (sola lettura)", "Daten der Uhr werden gelesen (nur lesen)") + "\u2026")
             // "Sincronizar" solo LEE datos; ya no pone al reloj a medir el pulso.
             readIfPresent(g, BleProtocol.MOYOUNG_CHAR_STEPS)
             readIfPresent(g, BleProtocol.BATTERY_LEVEL)
-            _log.emit("Peticion enviada; esperando respuesta del reloj")
+            _log.emit(tl("Petición enviada; esperando respuesta del reloj", "Request sent; waiting for the watch to reply", "Pedido enviado; aguardando resposta do relógio", "Demande envoyée ; en attente de la réponse de la montre", "Richiesta inviata; in attesa della risposta dell'orologio", "Anfrage gesendet; warte auf Antwort der Uhr"))
         }
     }
 
@@ -1435,17 +1439,20 @@ class BleManager(context: Context) {
      * los hay). Es lo que se muestra en pantalla desde la tarjeta de conexion.
      */
     fun diagnostico(): String = buildString {
-        appendLine("ESTADO: ${_state.value}")
-        appendLine("Bluetooth encendido: $isBluetoothOn")
-        appendLine("Permisos BLE: ${if (hasBlePermissions()) "concedidos" else "FALTAN"}")
-        appendLine("Dispositivo objetivo: ${targetAddress ?: "ninguno"}")
-        appendLine("Nombre conectado: ${connectedName.ifBlank { "ninguno" }}")
-        appendLine("Familia de reloj: ${familia?.etiqueta ?: "sin detectar"}")
+        val ninguno = tl("ninguno", "none", "nenhum", "aucun", "nessuno", "keins")
+        appendLine(tl("ESTADO", "STATE", "ESTADO", "ÉTAT", "STATO", "STATUS") + ": ${_state.value}")
+        appendLine(tl("Bluetooth encendido", "Bluetooth on", "Bluetooth ligado", "Bluetooth activé", "Bluetooth attivo", "Bluetooth an") + ": $isBluetoothOn")
+        appendLine(tl("Permisos BLE", "BLE permissions", "Permissões BLE", "Autorisations BLE", "Permessi BLE", "BLE-Berechtigungen") + ": " +
+            if (hasBlePermissions()) tl("concedidos", "granted", "concedidas", "accordées", "concessi", "erteilt") else tl("FALTAN", "MISSING", "FALTAM", "MANQUANTES", "MANCANTI", "FEHLEN"))
+        appendLine(tl("Dispositivo objetivo", "Target device", "Dispositivo alvo", "Appareil cible", "Dispositivo di destinazione", "Zielgerät") + ": ${targetAddress ?: ninguno}")
+        appendLine(tl("Nombre conectado", "Connected name", "Nome conectado", "Nom connecté", "Nome connesso", "Verbundener Name") + ": ${connectedName.ifBlank { ninguno }}")
+        appendLine(tl("Familia de reloj", "Watch family", "Família do relógio", "Famille de montre", "Famiglia di orologio", "Uhrenfamilie") + ": " +
+            (familia?.etiqueta ?: tl("sin detectar", "not detected", "não detectada", "non détectée", "non rilevata", "nicht erkannt")))
         infoDispositivo.forEach { (clave, valor) -> appendLine("$clave: $valor") }
-        appendLine("Intentos de reconexion: $reconnectAttempts")
+        appendLine(tl("Intentos de reconexión", "Reconnection attempts", "Tentativas de reconexão", "Tentatives de reconnexion", "Tentativi di riconnessione", "Wiederverbindungsversuche") + ": $reconnectAttempts")
         if (_devices.value.isNotEmpty()) {
             appendLine()
-            appendLine("DISPOSITIVOS VISTOS (${_devices.value.size}):")
+            appendLine(tl("DISPOSITIVOS VISTOS", "DEVICES SEEN", "DISPOSITIVOS VISTOS", "APPAREILS VUS", "DISPOSITIVI VISTI", "GEFUNDENE GERÄTE") + " (${_devices.value.size}):")
             _devices.value.take(8).forEach { d ->
                 appendLine("  ${d.name}  ${d.address}  ${d.rssi} dBm  ${d.signalBars}/4")
             }
@@ -1456,13 +1463,15 @@ class BleManager(context: Context) {
             append(dumpGattServices(g))
         } else {
             appendLine()
-            appendLine("SIN CONEXION ABIERTA: no hay servicios que volcar.")
-            appendLine("Toca el dispositivo en la lista para conectar.")
+            appendLine(tl("SIN CONEXIÓN ABIERTA: no hay servicios que volcar.", "NO OPEN CONNECTION: no services to list.", "SEM CONEXÃO ABERTA: não há serviços para listar.",
+                "AUCUNE CONNEXION OUVERTE : aucun service à lister.", "NESSUNA CONNESSIONE APERTA: nessun servizio da elencare.", "KEINE OFFENE VERBINDUNG: keine Dienste zum Auflisten."))
+            appendLine(tl("Toca el dispositivo en la lista para conectar.", "Tap the device in the list to connect.", "Toque no dispositivo da lista para conectar.",
+                "Touche l'appareil dans la liste pour te connecter.", "Tocca il dispositivo nell'elenco per connetterti.", "Tippe in der Liste auf das Gerät, um zu verbinden."))
         }
     }
 
     fun dumpServices(): String {
-        val g = gatt ?: return "Sin dispositivo conectado"
+        val g = gatt ?: return tl("Sin dispositivo conectado", "No device connected", "Nenhum dispositivo conectado", "Aucun appareil connecté", "Nessun dispositivo connesso", "Kein Gerät verbunden")
         return dumpGattServices(g)
     }
 

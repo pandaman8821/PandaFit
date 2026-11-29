@@ -23,11 +23,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime
 
 class PandaFitLogicTest {
+
+    // 0.1.9: los textos dependen del idioma del telefono; estas pruebas son en español.
+    private val idiomaOriginal = java.util.Locale.getDefault()
+    @Before fun enEspanol() = java.util.Locale.setDefault(java.util.Locale.forLanguageTag("es-ES"))
+    @After fun restaurar() = java.util.Locale.setDefault(idiomaOriginal)
 
     // ========================================================================
     //  1. PROTOCOLO BLE
@@ -303,7 +310,7 @@ class PandaFitLogicTest {
         val report = FitnessEngine.analyze(today, MetricSeries(), sleepGoalHours = 8f)
         assertTrue(report.score < 60)
         assertTrue(report.insights.any { it.title.contains("Sueño bajo") })
-        assertTrue(report.insights.any { it.title.contains("Oxigeno") })
+        assertTrue(report.insights.any { it.title.contains("Oxígeno") })
         assertTrue(report.insights.any { it.severity >= 1 })
     }
 

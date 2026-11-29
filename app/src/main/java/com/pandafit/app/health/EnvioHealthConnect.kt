@@ -184,7 +184,7 @@ object EnvioHealthConnect {
             startTime = ini, startZoneOffset = zona.rules.getOffset(ini),
             endTime = fin, endZoneOffset = zona.rules.getOffset(fin),
             metadata = meta("pandafit-sueno-$hoy", s.dormidoMin.toLong()),
-            title = "Sueño (Panda Fit)",
+            title = com.pandafit.app.ai.Idioma.tr("Sueño", "Sleep", "Sono", "Sommeil", "Sonno", "Schlaf") + " (Panda Fit)",
             stages = etapas
         )
     }

@@ -37,7 +37,8 @@ object TextoHablado {
     }
 
     fun normalizar(texto: String, idioma: String = "es"): String {
-        var t = ConEnes.corregir(texto)
+        // 0.1.9: las eñes ("manana" -> "mañana") solo tienen sentido en español.
+        var t = (if (idioma == "es") ConEnes.corregir(texto) else texto)
             .replace(Regex("```[\\s\\S]*?```"), " ")
             .replace(Regex("\\[(.*?)]\\(.*?\\)"), "$1")
             .replace(Regex("https?://\\S+"), " ")

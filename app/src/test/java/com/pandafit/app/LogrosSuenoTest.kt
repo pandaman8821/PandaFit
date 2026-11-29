@@ -16,10 +16,17 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 
 class LogrosSuenoTest {
+
+    // 0.1.9: los textos dependen del idioma del telefono; estas pruebas son en español.
+    private val idiomaOriginal = java.util.Locale.getDefault()
+    @Before fun enEspanol() = java.util.Locale.setDefault(java.util.Locale.forLanguageTag("es-ES"))
+    @After fun restaurar() = java.util.Locale.setDefault(idiomaOriginal)
 
     private val hoy = LocalDate.of(2026, 11, 19)   // jueves
     private fun dia(atras: Long, pasos: Int, sueno: SuenoDia? = null, agua: Int = 0) =

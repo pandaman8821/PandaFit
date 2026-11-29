@@ -74,7 +74,7 @@ object CopiaSeguridad {
     /** Escribe la copia en el archivo elegido por el usuario. */
     fun guardarEn(context: Context, uri: Uri) {
         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(crear(context).toByteArray()) }
-            ?: error("No se pudo abrir el archivo")
+            ?: error(com.pandafit.app.ai.Idioma.tr("No se pudo abrir el archivo", "Couldn't open the file", "Não foi possível abrir o arquivo", "Impossible d'ouvrir le fichier", "Impossibile aprire il file", "Datei konnte nicht geöffnet werden"))
     }
 
     /**
@@ -83,14 +83,14 @@ object CopiaSeguridad {
      */
     fun restaurarDe(context: Context, uri: Uri): Int {
         val texto = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
-            ?: error("No se pudo leer el archivo")
+            ?: error(com.pandafit.app.ai.Idioma.tr("No se pudo leer el archivo", "Couldn't read the file", "Não foi possível ler o arquivo", "Impossible de lire le fichier", "Impossibile leggere il file", "Datei konnte nicht gelesen werden"))
         return restaurar(context, texto)
     }
 
     fun restaurar(context: Context, texto: String): Int {
         val raiz = runCatching { Json.parseToJsonElement(texto).jsonObject }.getOrNull()
-        require(raiz != null && raiz["app"]?.jsonPrimitive?.content == "PandaFit") { "Ese archivo no es una copia de Panda Fit." }
-        val archivos = raiz["archivos"]?.jsonObject ?: error("La copia está vacía.")
+        require(raiz != null && raiz["app"]?.jsonPrimitive?.content == "PandaFit") { com.pandafit.app.ai.Idioma.tr("Ese archivo no es una copia de Panda Fit.", "That file isn't a Panda Fit backup.", "Esse arquivo não é um backup do Panda Fit.", "Ce fichier n'est pas une sauvegarde Panda Fit.", "Questo file non è un backup di Panda Fit.", "Diese Datei ist keine Panda-Fit-Sicherung.") }
+        val archivos = raiz["archivos"]?.jsonObject ?: error(com.pandafit.app.ai.Idioma.tr("La copia está vacía.", "The backup is empty.", "O backup está vazio.", "La sauvegarde est vide.", "Il backup è vuoto.", "Die Sicherung ist leer."))
         var total = 0
         archivos.forEach { (nombre, contenido) ->
             if (nombre !in ARCHIVOS) return@forEach

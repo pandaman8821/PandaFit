@@ -372,7 +372,15 @@ class VozPanda(
         val voz = if (estilo == Estilo.MASCULINA) "ash" else "coral"
         fun cuerpo(modelo: String) = buildJsonObject {
             put("model", modelo); put("voice", voz); put("input", texto); put("response_format", "pcm")
-            if (modelo != "tts-1") put("instructions", "Habla en español latino, cálido, cercano y natural, como un entrenador amigo. Ritmo tranquilo.")
+            // 0.1.9: la indicacion de voz en el idioma de la app (antes siempre "español latino").
+            if (modelo != "tts-1") put("instructions", Idioma.tr(
+                "Habla en español latino, cálido, cercano y natural, como un entrenador amigo. Ritmo tranquilo.",
+                "Speak in English, warm, friendly and natural, like a coach who is also a friend. Calm pace.",
+                "Fale em português do Brasil, com voz calorosa, próxima e natural, como um treinador amigo. Ritmo tranquilo.",
+                "Parle en français, de façon chaleureuse, proche et naturelle, comme un coach ami. Rythme posé.",
+                "Parla in italiano, in modo caloroso, vicino e naturale, come un allenatore amico. Ritmo tranquillo.",
+                "Sprich auf Deutsch, warm, nahbar und natürlich, wie ein befreundeter Trainer. Ruhiges Tempo."
+            ))
         }.toString()
         val con = try {
             abrir("https://api.openai.com/v1/audio/speech", cuerpo("gpt-4o-mini-tts"), mapOf("Authorization" to "Bearer $key"))

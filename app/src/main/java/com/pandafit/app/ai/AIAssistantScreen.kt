@@ -784,7 +784,7 @@ private fun PlanCard(plan: TrainingPlan) {
         Text(
             text = pluralStringResource(
                 R.plurals.ai_plan_summary, plan.daysPerWeek, plan.daysPerWeek,
-                plan.weeklyMinutes, plan.level
+                plan.weeklyMinutes, Idioma.etiqueta(plan.level)
             ),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -823,7 +823,7 @@ private fun PlanDayRow(day: TrainingDay) {
     Column(modifier = Modifier.padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = day.day,
+                text = Idioma.dia(day.day),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.tertiary
             )

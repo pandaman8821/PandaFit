@@ -581,19 +581,23 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun buildLocalPlanText(plan: TrainingPlan): String = buildString {
         appendLine("**${plan.title.uppercase()}**")
-        appendLine("Objetivo: ${plan.goal}")
+        val tr = { es: String, en: String, pt: String, fr: String, it: String, de: String -> Idioma.tr(es, en, pt, fr, it, de) }
+        appendLine(tr("Objetivo", "Goal", "Objetivo", "Objectif", "Obiettivo", "Ziel") + ": ${plan.goal}")
         appendLine(
-            "${plan.daysPerWeek} dias/semana \u2022 ${plan.weeklyMinutes} min/semana " +
-                "\u2022 nivel ${plan.level}"
+            "${plan.daysPerWeek} " + tr("d\u00edas/semana", "days/week", "dias/semana", "jours/semaine", "giorni/settimana", "Tage/Woche") +
+                " \u2022 ${plan.weeklyMinutes} min/" + tr("semana", "week", "semana", "semaine", "settimana", "Woche") +
+                " \u2022 " + tr("nivel", "level", "n\u00edvel", "niveau", "livello", "Niveau") + " ${Idioma.etiqueta(plan.level)}"
         )
         appendLine()
         plan.days.forEach { day ->
+            val dia = Idioma.dia(day.day)
             if (day.exercises.isEmpty()) {
-                appendLine("**${day.day}**: ${day.focus}")
+                appendLine("**$dia**: ${day.focus}")
             } else {
                 appendLine(
-                    "**${day.day} \u2013 ${day.focus}** (${day.totalMinutes} min, " +
-                        "intensidad ${day.intensity})"
+                    "**$dia \u2013 ${day.focus}** (${day.totalMinutes} min, " +
+                        tr("intensidad", "intensity", "intensidade", "intensit\u00e9", "intensit\u00e0", "Intensit\u00e4t") +
+                        " ${Idioma.etiqueta(day.intensity)})"
                 )
                 day.exercises.forEach { ex ->
                     val detail = when {
@@ -607,7 +611,7 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         appendLine()
-        appendLine("**MOTIVO**: ${plan.rationale}")
+        appendLine("**" + Idioma.tr("MOTIVO", "WHY", "MOTIVO", "POURQUOI", "MOTIVO", "BEGRÜNDUNG") + "**: ${plan.rationale}")
     }
 
     // ========================================================================

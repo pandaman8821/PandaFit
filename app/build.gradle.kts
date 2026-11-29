@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 //  Panda Fit - app/build.gradle.kts
 //  Target: Android 15 (API 35)  |  compileSdk 35  |  minSdk 26
 //  Stack: Kotlin + Jetpack Compose (Material 3) + Firebase + Health Connect
@@ -43,9 +43,9 @@ android {
         // 0.1.8: versionCode y versionName van ESCRITOS A MANO porque F-Droid los
         // lee del archivo (no sabe calcularlos). Al subir "compilacion", cambia
         // tambien las dos lineas de abajo; si no coinciden, el build se para.
-        val compilacion = 18
-        versionCode = 48
-        versionName = "0.1.8"
+        val compilacion = 19
+        versionCode = 49
+        versionName = "0.1.9"
         val k = compilacion - 1
         check(versionCode == 30 + compilacion && versionName == "${k / 100}.${(k / 10) % 10}.${k % 10 + 1}") {
             "versionCode/versionName no coinciden con compilacion = $compilacion"

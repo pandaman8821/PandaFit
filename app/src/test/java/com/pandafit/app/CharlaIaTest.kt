@@ -12,18 +12,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import java.time.LocalDateTime
 
 class CharlaIaTest {
+
+    // 0.1.9: los textos dependen del idioma del telefono; estas pruebas son en español.
+    private val idiomaOriginal = java.util.Locale.getDefault()
+    @Before fun enEspanol() = java.util.Locale.setDefault(java.util.Locale.forLanguageTag("es-ES"))
+    @After fun restaurar() = java.util.Locale.setDefault(idiomaOriginal)
 
     private val hoy = DailyMetrics(dateKey = "2026-11-18", steps = 6_200, source = "ble")
 
     @Test
     fun `un hola recibe un saludo segun la hora y no el informe`() {
         val r = FitnessEngine.charlaLocal("Hola!", hoy, hora = 9)!!
-        assertTrue(r.startsWith("Buenos dias"))
-        assertTrue(!r.contains("Puntuacion"))
+        assertTrue(r.startsWith("Buenos días"))
+        assertTrue(!r.contains("Puntuación"))
         assertTrue(FitnessEngine.charlaLocal("buenas", hoy, hora = 16)!!.startsWith("Buenas tardes"))
     }
 

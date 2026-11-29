@@ -1,0 +1,2 @@
+* Everything is now translated: offline assistant replies, training plan, PDF report, band log and natural voice.
+* The plan shows days, level and intensity in your language.

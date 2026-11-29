@@ -1,0 +1,2 @@
+* Ahora todo está traducido: respuestas del asistente sin clave, plan de entrenamiento, informe PDF, registro de la pulsera y voz natural.
+* El plan muestra los días, el nivel y la intensidad en tu idioma.

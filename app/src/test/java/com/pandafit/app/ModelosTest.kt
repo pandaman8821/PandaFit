@@ -81,9 +81,9 @@ class ModelosTest {
 
     @Test
     fun `descripciones para elegir`() {
-        assertEquals("Rápido y económico", ModelosChat.descripcion("gemini-3.5-flash-lite"))
-        assertEquals("Rápido y listo (recomendado)", ModelosChat.descripcion("gemini-3.8-flash"))
-        assertEquals("Equilibrado, el de diario (recomendado)", ModelosChat.descripcion("gpt-6.2-sol"))
+        assertEquals("Rápido y económico", ModelosChat.descripcion("gemini-3.5-flash-lite", "es"))
+        assertEquals("Rápido y listo (recomendado)", ModelosChat.descripcion("gemini-3.8-flash", "es"))
+        assertEquals("Equilibrado, el de diario (recomendado)", ModelosChat.descripcion("gpt-6.2-sol", "es"))
     }
 
     @Test
