@@ -21,7 +21,7 @@ AntiFeatures:
 Builds:
   - versionName: 0.1.8
     versionCode: 48
-    commit: v0.1.8
+    commit: e6fa4599caf0686cd6b71d90b82eae6304e26993
     subdir: app
     gradle:
       - fdroid
