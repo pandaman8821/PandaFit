@@ -64,24 +64,34 @@ class MainActivity : ComponentActivity() {
         // Estado inicial del tema desde las preferencias.
         val prefs = (application as PandaFitApplication).preferences
         ThemeController.update(prefs.darkThemeOverride, prefs.dynamicColorEnabled)
+        ThemeController.setTextScale(prefs.textScalePercent)
 
         setContent {
             val mode by ThemeController.mode.collectAsStateWithLifecycle()
             val dynamic by ThemeController.dynamicColor.collectAsStateWithLifecycle()
+            val escala by ThemeController.textScale.collectAsStateWithLifecycle()
 
-            PandaFitTheme(
-                darkTheme = when (mode) {
-                    0 -> false
-                    1 -> true
-                    else -> isSystemInDarkTheme()
-                },
-                dynamicColor = dynamic
+            // 0.2.2: tamaño de letra elegido en Perfil (se suma al del sistema).
+            val densidad = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
+                    densidad.density, densidad.fontScale * escala / 100f
+                )
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                PandaFitTheme(
+                    darkTheme = when (mode) {
+                        0 -> false
+                        1 -> true
+                        else -> isSystemInDarkTheme()
+                    },
+                    dynamicColor = dynamic
                 ) {
-                    PandaFitNavHost()
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        PandaFitNavHost()
+                    }
                 }
             }
         }

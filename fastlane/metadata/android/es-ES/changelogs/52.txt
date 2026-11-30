@@ -1,0 +1,4 @@
+* Nuevo tema claro: elige automático, claro u oscuro en Perfil > Apariencia.
+* Tamaño de letra: normal, grande o muy grande.
+* Aviso de agua con botón +1 vaso.
+* Aviso por la tarde si vas lejos de la meta, con los minutos de paseo que faltan.

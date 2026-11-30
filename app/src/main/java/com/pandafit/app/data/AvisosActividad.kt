@@ -30,10 +30,12 @@ object AvisosActividad {
     private const val CANAL = "panda_fit_actividad"
     private const val ID_META = 5101
     private const val ID_MOVER = 5102
-    private const val ID_AGUA = 5103
+    /** 0.2.2: publico para que el boton "+1 vaso" cierre el aviso de agua. */
+    const val ID_AGUA = 5103
     private const val ID_DORMIR = 5104
     private const val ID_SEMANA = 5105
     private const val ID_SUENO_MANANA = 5106
+    private const val ID_TARDE = 5107
     private const val PREFS = "panda_avisos"
 
     /** Umbral de "casi sin pasos" en una hora. */
@@ -83,6 +85,19 @@ object AvisosActividad {
     fun debeRecordarDormir(ahoraMin: Int, acostarseMin: Int): Boolean {
         val falta = ((acostarseMin - ahoraMin) % 1440 + 1440) % 1440
         return falta in 0..30
+    }
+
+    /**
+     * 0.2.2: aviso de la TARDE (17:00-20:59) si vas por debajo del 75 % de la
+     * meta y faltan mas de 1.000 pasos. Devuelve los minutos de paseo que
+     * faltan (~100 pasos por minuto, de 5 en 5) o null si no toca. Funcion pura.
+     */
+    fun minutosParaMeta(pasos: Int, meta: Int, hora: Int): Int? {
+        if (meta <= 0 || hora !in 17..20 || pasos <= 0) return null
+        val faltan = meta - pasos
+        if (pasos >= meta * 0.75 || faltan <= 1_000) return null
+        val minutos = (faltan + 99) / 100
+        return (((minutos + 4) / 5) * 5).coerceAtMost(120)
     }
 
     /** Resumen de una semana con datos REALES (v22). */
@@ -191,6 +206,16 @@ object AvisosActividad {
                 )
             }
         }
+        // 0.2.2: tarde con la meta lejos: cuantos pasos y minutos de paseo faltan.
+        val minutos = minutosParaMeta(pasosHoy, meta, ahora.hour)
+        if (minutos != null && prefs.getString("tarde_avisada", null) != hoy) {
+            prefs.edit().putString("tarde_avisada", hoy).apply()
+            notificar(
+                context, ID_TARDE,
+                context.getString(R.string.notif_evening_title),
+                context.getString(R.string.notif_evening_text, NumberFormat.getIntegerInstance().format(meta - pasosHoy), minutos)
+            )
+        }
         // Agua: como mucho un aviso cada 2 horas.
         val bloqueAgua = "$hoy-${ahora.hour / 2}"
         if (vasosAgua >= 0 && prefs.getString("agua_avisado", null) != bloqueAgua &&
@@ -200,12 +225,23 @@ object AvisosActividad {
             notificar(
                 context, ID_AGUA,
                 context.getString(R.string.notif_water_title),
-                context.getString(R.string.notif_water_text, vasosAgua, metaAgua)
+                context.getString(R.string.notif_water_text, vasosAgua, metaAgua),
+                // 0.2.2: boton para apuntar el vaso sin abrir la app.
+                accion = context.getString(R.string.notif_water_action) to PendingIntent.getBroadcast(
+                    context, ID_AGUA,
+                    Intent(context, com.pandafit.app.widget.PandaWidget::class.java)
+                        .setAction(com.pandafit.app.widget.PandaWidget.ACCION_AGUA),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
             )
         }
     }
 
-    internal fun notificar(context: Context, id: Int, titulo: String, texto: String) {
+    internal fun notificar(
+        context: Context, id: Int, titulo: String, texto: String,
+        /** 0.2.2: boton opcional (texto, accion). */
+        accion: Pair<String, PendingIntent>? = null
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -222,11 +258,13 @@ object AvisosActividad {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val n = NotificationCompat.Builder(context, CANAL)
-            .setSmallIcon(android.R.drawable.star_on)
+            .setSmallIcon(com.pandafit.app.R.drawable.ic_notif_panda)
             .setContentTitle(titulo)
             .setContentText(texto)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
             .setAutoCancel(true)
             .setContentIntent(abrir)
+            .apply { accion?.let { (t, pi) -> addAction(0, t, pi) } }
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(id, n) }
     }

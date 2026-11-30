@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.2.2: apariencia (tema y tamano de letra) y recordatorios inteligentes -->
+<resources>
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_theme_auto">Automatic</string>
+    <string name="appearance_theme_light">Light</string>
+    <string name="appearance_theme_dark">Dark</string>
+    <string name="appearance_text_size">Text size</string>
+    <string name="appearance_text_size_sub">Added on top of your phone\'s text size.</string>
+    <string name="appearance_text_normal">Normal</string>
+    <string name="appearance_text_large">Large</string>
+    <string name="appearance_text_xlarge">Extra large</string>
+    <string name="notif_evening_title">There\'s still time</string>
+    <string name="notif_evening_text">You need %1$s more steps: a walk of about %2$d minutes and today\'s goal is done.</string>
+    <string name="notif_water_action">+1 glass</string>
+</resources>

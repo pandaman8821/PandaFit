@@ -265,6 +265,69 @@ private val SportTokens = PandaFitColors(
     spo2 = Color(0xFF5B9CFF)
 )
 
+// ============================================================================
+//  0.2.2: DISENO "DEPORTIVO CLARO" - el mismo estilo plano con fondo claro.
+//  Acentos un tono mas oscuros para que se lean bien sobre blanco.
+// ============================================================================
+val SportLightBg = Color(0xFFF3F4F6)
+val SportLightCard = Color(0xFFFFFFFF)
+val SportLightCardHigh = Color(0xFFECEEF2)
+val SportLightLine = Color(0xFFDADEE5)
+val SportLightLime = Color(0xFF4C8F1A)
+val SportLightText = Color(0xFF12151A)
+val SportLightMuted = Color(0xFF5B6372)
+
+private val SportLightScheme = lightColorScheme(
+    primary = SportLightLime,
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFD9F5BE),
+    onPrimaryContainer = Color(0xFF173404),
+    secondary = Color(0xFFD6345A),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFFBEAF0),
+    onSecondaryContainer = Color(0xFF4B1528),
+    tertiary = Color(0xFF6D4FE0),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFEEEDFE),
+    onTertiaryContainer = Color(0xFF26215C),
+    background = SportLightBg,
+    onBackground = SportLightText,
+    surface = SportLightCard,
+    onSurface = SportLightText,
+    surfaceVariant = SportLightCardHigh,
+    onSurfaceVariant = SportLightMuted,
+    surfaceContainer = SportLightCard,
+    surfaceContainerHigh = SportLightCardHigh,
+    surfaceContainerLow = SportLightBg,
+    outline = Color(0xFFB3BAC5),
+    outlineVariant = SportLightLine,
+    error = Color(0xFFC62828),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    inverseSurface = SportLightText,
+    inverseOnSurface = SportLightBg,
+    scrim = Color(0xFF000000)
+)
+
+private val SportLightTokens = PandaFitColors(
+    glassTop = SportLightCard,
+    glassBottom = SportLightCard,
+    glassRim = SportLightLine,
+    glassRimCold = SportLightLine,
+    glassGlow = Color.Transparent,
+    auraA = SportLightBg,
+    auraB = SportLightBg,
+    auraC = SportLightBg,
+    onGlassMuted = SportLightMuted,
+    steps = SportLightLime,
+    distance = Color(0xFF0B8FA3),
+    calories = Color(0xFFD9770F),
+    sleep = Color(0xFF6D4FE0),
+    heart = Color(0xFFD6345A),
+    spo2 = Color(0xFF2F6FDB)
+)
+
 /** Acceso a los tokens Liquid Glass desde cualquier composable. */
 val LocalPandaFitColors = staticCompositionLocalOf { DarkGlass }
 
@@ -338,12 +401,13 @@ fun PandaFitTheme(
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    // v12: diseno DEPORTIVO OSCURO fijo. Ni el modo claro ni los colores del
-    // fondo de pantalla (Android 12+) lo sustituyen: romperian la paleta.
-    @Suppress("UNUSED_VARIABLE") val ignorados = darkTheme to dynamicColor
-    val colorScheme = SportScheme
-    val glassTokens = SportTokens
-    val oscuro = true
+    // v12: diseno DEPORTIVO. 0.2.2: con version CLARA y OSCURA (Perfil >
+    // Apariencia: automatico / claro / oscuro). Los colores del fondo de
+    // pantalla (Android 12+) siguen sin usarse: romperian la paleta.
+    @Suppress("UNUSED_VARIABLE") val ignorado = dynamicColor
+    val oscuro = darkTheme
+    val colorScheme = if (oscuro) SportScheme else SportLightScheme
+    val glassTokens = if (oscuro) SportTokens else SportLightTokens
 
     // Barra de estado / navegacion transparentes con iconos del color correcto.
     val view = LocalView.current

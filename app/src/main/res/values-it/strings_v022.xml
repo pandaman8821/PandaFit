@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.2.2: apariencia (tema y tamano de letra) y recordatorios inteligentes -->
+<resources>
+    <string name="appearance_title">Aspetto</string>
+    <string name="appearance_theme">Tema</string>
+    <string name="appearance_theme_auto">Automatico</string>
+    <string name="appearance_theme_light">Chiaro</string>
+    <string name="appearance_theme_dark">Scuro</string>
+    <string name="appearance_text_size">Dimensione del testo</string>
+    <string name="appearance_text_size_sub">Si somma a quella impostata sul telefono.</string>
+    <string name="appearance_text_normal">Normale</string>
+    <string name="appearance_text_large">Grande</string>
+    <string name="appearance_text_xlarge">Molto grande</string>
+    <string name="notif_evening_title">Sei ancora in tempo</string>
+    <string name="notif_evening_text">Ti mancano %1$s passi: una passeggiata di circa %2$d minuti e chiudi l\'obiettivo di oggi.</string>
+    <string name="notif_water_action">+1 bicchiere</string>
+</resources>

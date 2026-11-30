@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 //  Panda Fit - AIViewModel.kt
 //  CEREBRO DEL ASISTENTE IA FITNESS.
 //
@@ -349,6 +349,18 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
         launchChat(userText = text, intent = null)
     }
 
+    /** 0.2.1: el usuario toca una respuesta sugerida: se envia tal cual. */
+    fun sendSuggestion(texto: String) {
+        if (texto.isBlank() || _state.value.isThinking) return
+        // Las sugerencias ya usadas desaparecen (no se repiten bajo el mensaje).
+        _state.value = _state.value.copy(
+            messages = _state.value.messages.map { if (it.sugerencias.isNotEmpty()) it.copy(sugerencias = emptyList()) else it }
+        )
+        // Si la sugerencia es el nombre de una accion rapida, se ejecuta esa accion.
+        val accion = AiIntent.entries.firstOrNull { str(it.labelRes) == texto }
+        if (accion != null) runIntent(accion) else launchChat(userText = texto, intent = null)
+    }
+
     /** Ejecuta una accion rapida (chips de la pantalla). */
     fun runIntent(intent: AiIntent) {
         if (_state.value.isThinking) return
@@ -533,10 +545,20 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
 
         // v27: si el modelo escribe "sueno", se corrige a "sueño" (texto y voz).
         // 0.0.6: se guardan los datos duraderos que la IA marca con [RECUERDA: ...].
-        val (limpio, nuevos) = MemoriaPanda.extraer(builder.toString())
+        val (sinRecuerdos, nuevos) = MemoriaPanda.extraer(builder.toString())
         if (nuevos.isNotEmpty()) {
             nuevos.forEach { MemoriaPanda.anadir(getApplication(), it) }
             _state.value = _state.value.copy(memories = MemoriaPanda.recuerdos(getApplication()).size)
+        }
+        // 0.2.1: respuestas sugeridas [SUGERENCIAS: a | b | c] -> botones (no se leen en voz alta).
+        val (limpio, sugerencias) = Sugerencias.extraer(sinRecuerdos)
+        if (sugerencias.isNotEmpty()) {
+            _state.value = _state.value.copy(
+                messages = _state.value.messages.map {
+                    if (it.id == messageId) it.copy(sugerencias = sugerencias.map { s -> ConEnes.corregir(s) }) else it
+                }
+            )
+            guardarChat()
         }
         val finalText = ConEnes.corregir(limpio.trim())
         if (finalText.isEmpty()) throw AiError.Empty()
@@ -556,9 +578,13 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
             FitnessEngine.localAnswer(intent, userText, report, today)
         }
 
+        // 0.2.1: sin IA tambien hay respuestas sugeridas: las otras acciones rapidas.
+        val sugerencias = listOf(AiIntent.PROGRESS, AiIntent.TRAINING_PLAN, AiIntent.SLEEP, AiIntent.MOTIVATION)
+            .filter { it != intent }.take(3).map { str(it.labelRes) }
         addAssistantMessage(
             text = answer,
-            notice = reason + " " + str(com.pandafit.app.R.string.ai_msg_local_engine)
+            notice = reason + " " + str(com.pandafit.app.R.string.ai_msg_local_engine),
+            sugerencias = sugerencias
         )
         _state.value = _state.value.copy(
             isThinking = false,
@@ -654,10 +680,10 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
         guardarChat()
     }
 
-    private fun addAssistantMessage(text: String, notice: String? = null) {
+    private fun addAssistantMessage(text: String, notice: String? = null, sugerencias: List<String> = emptyList()) {
         _state.value = _state.value.copy(
             messages = _state.value.messages + ChatMessage(
-                id = newId(), role = ChatRole.ASSISTANT, text = text, notice = notice
+                id = newId(), role = ChatRole.ASSISTANT, text = text, notice = notice, sugerencias = sugerencias
             )
         )
         guardarChat()
@@ -665,7 +691,7 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun updateMessage(id: String, text: String, streaming: Boolean) {
         // 0.0.6: las notas de memoria ([RECUERDA: ...]) nunca se muestran.
-        val visible = MemoriaPanda.sinEtiquetas(text)
+        val visible = Sugerencias.sinEtiqueta(MemoriaPanda.sinEtiquetas(text))
         _state.value = _state.value.copy(
             messages = _state.value.messages.map {
                 if (it.id == id) it.copy(text = visible, isStreaming = streaming) else it

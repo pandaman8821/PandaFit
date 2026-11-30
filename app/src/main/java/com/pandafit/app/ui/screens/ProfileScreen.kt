@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 //  Panda Fit - ProfileScreen.kt
 //  PERFIL Y AJUSTES (v17, diseno deportivo oscuro):
 //    * tarjeta de perfil con el panda, la puntuacion y el estado de la pulsera,
@@ -328,6 +328,10 @@ fun ProfileScreen(
                 }
             }
 
+            // ------------------------------------------- 0.2.2: APARIENCIA
+            item { PandaSectionTitle(text = stringResource(R.string.appearance_title)) }
+            item { TarjetaApariencia(prefs) }
+
             // -------------------------------------------------------- CONEXIONES
             item { PandaSectionTitle(text = stringResource(R.string.profile_connections)) }
             item {
@@ -592,6 +596,71 @@ private fun Divisor() {
  * v26: enviar a Health Connect (Google Fit / Samsung Health), copia de
  * seguridad (guardar / restaurar) e informe PDF del mes para el medico.
  */
+/**
+ * 0.2.2: APARIENCIA. Tema (automatico / claro / oscuro) y tamaño de letra
+ * (normal / grande / muy grande). Se aplica al momento, sin reiniciar.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun TarjetaApariencia(prefs: com.pandafit.app.data.SharedPreferencesHelper) {
+    val modo by com.pandafit.app.ui.theme.ThemeController.mode.collectAsStateWithLifecycle()
+    val escala by com.pandafit.app.ui.theme.ThemeController.textScale.collectAsStateWithLifecycle()
+    PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp, glow = 0f, padding = 16.dp) {
+        Column {
+            Text(
+                stringResource(R.string.appearance_theme),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    -1 to R.string.appearance_theme_auto,
+                    0 to R.string.appearance_theme_light,
+                    1 to R.string.appearance_theme_dark
+                ).forEach { (valor, texto) ->
+                    PandaGlassPill(
+                        text = stringResource(texto),
+                        selected = modo == valor,
+                        onClick = {
+                            prefs.darkThemeOverride = valor
+                            com.pandafit.app.ui.theme.ThemeController.setMode(valor)
+                        }
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(
+                stringResource(R.string.appearance_text_size),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                stringResource(R.string.appearance_text_size_sub),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    100 to R.string.appearance_text_normal,
+                    115 to R.string.appearance_text_large,
+                    130 to R.string.appearance_text_xlarge
+                ).forEach { (valor, texto) ->
+                    PandaGlassPill(
+                        text = stringResource(texto),
+                        selected = escala == valor,
+                        onClick = {
+                            prefs.textScalePercent = valor
+                            com.pandafit.app.ui.theme.ThemeController.setTextScale(valor)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun TarjetaTusDatos(app: PandaFitApplication, lima: Color) {
     val context = androidx.compose.ui.platform.LocalContext.current

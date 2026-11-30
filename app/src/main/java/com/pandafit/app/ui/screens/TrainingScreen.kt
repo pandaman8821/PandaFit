@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 //  Panda Fit - TrainingScreen.kt
 //  ENTRENAMIENTO EN VIVO (v14, diseno deportivo oscuro):
 //    * selector de actividad con fichas e iconos propios,
@@ -376,6 +376,17 @@ fun TrainingScreen(
                                     )
                                 }
                             }
+                            // 0.2.1: exportar la ruta a GPX (Strava, Komoot...).
+                            if (sesion.trackPoints.size >= 2) {
+                                val ctx = androidx.compose.ui.platform.LocalContext.current
+                                val nombre = stringResource(nombreActividad(sesion.type))
+                                Spacer(Modifier.height(10.dp))
+                                PandaGlassPill(
+                                    text = stringResource(R.string.gpx_export),
+                                    accent = tokens.distance,
+                                    onClick = { com.pandafit.app.share.ExportarGpx.compartir(ctx, sesion, nombre) }
+                                )
+                            }
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 text = stringResource(R.string.training_saved_note),
@@ -494,6 +505,17 @@ private fun FilaHistorial(s: com.pandafit.app.data.model.WorkoutSession) {
                 if (s.distanceKm > 0) String.format(Locale.US, "%.2f km", s.distanceKm) else "${s.caloriesKcal} kcal",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        // 0.2.1: si la sesion tiene ruta, se puede exportar a GPX.
+        if (s.trackPoints.size >= 2) {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val nombre = stringResource(nombreActividad(s.type))
+            Spacer(Modifier.width(8.dp))
+            PandaGlassPill(
+                text = "GPX",
+                accent = color,
+                onClick = { com.pandafit.app.share.ExportarGpx.compartir(ctx, s, nombre) }
             )
         }
     }

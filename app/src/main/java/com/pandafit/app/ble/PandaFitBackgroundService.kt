@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 //  Panda Fit - PandaFitBackgroundService.kt
 //  SERVICIO EN SEGUNDO PLANO: mantiene todo vivo aunque cierres la app.
 //
@@ -163,7 +163,7 @@ class PandaFitBackgroundService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_BACKGROUND)
             .setContentTitle(getString(com.pandafit.app.R.string.notif_service_title))
             .setContentText(text)
-            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setSmallIcon(com.pandafit.app.R.drawable.ic_notif_panda)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)

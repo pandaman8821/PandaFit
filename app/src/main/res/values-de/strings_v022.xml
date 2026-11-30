@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.2.2: apariencia (tema y tamano de letra) y recordatorios inteligentes -->
+<resources>
+    <string name="appearance_title">Darstellung</string>
+    <string name="appearance_theme">Design</string>
+    <string name="appearance_theme_auto">Automatisch</string>
+    <string name="appearance_theme_light">Hell</string>
+    <string name="appearance_theme_dark">Dunkel</string>
+    <string name="appearance_text_size">Schriftgröße</string>
+    <string name="appearance_text_size_sub">Kommt zur Schriftgröße deines Handys hinzu.</string>
+    <string name="appearance_text_normal">Normal</string>
+    <string name="appearance_text_large">Groß</string>
+    <string name="appearance_text_xlarge">Sehr groß</string>
+    <string name="notif_evening_title">Noch ist Zeit</string>
+    <string name="notif_evening_text">Dir fehlen %1$s Schritte: ein Spaziergang von etwa %2$d Minuten und dein Tagesziel ist geschafft.</string>
+    <string name="notif_water_action">+1 Glas</string>
+</resources>

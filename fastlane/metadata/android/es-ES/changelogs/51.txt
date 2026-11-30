@@ -1,0 +1,4 @@
+* Exporta la ruta de tus entrenamientos a GPX (Strava, Komoot, OsmAnd...).
+* Widget mejorado: sueño de anoche y botón +1 vaso de agua.
+* Asistente más inteligente: compara con tus propias cifras, pregunta mejor y propone respuestas rápidas en botones.
+* Nuevo icono de notificación: el panda de Panda Fit.

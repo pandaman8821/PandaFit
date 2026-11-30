@@ -1,0 +1,4 @@
+* New light theme: choose automatic, light or dark in Profile > Appearance.
+* Text size: normal, large or extra large.
+* Water reminder with a +1 glass button.
+* Evening reminder when your step goal is far, with the walking minutes left.

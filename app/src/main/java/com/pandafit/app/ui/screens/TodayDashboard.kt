@@ -256,7 +256,7 @@ private fun GlassIconTile(glyph: PandaGlyph, accent: Color, modifier: Modifier =
             .background(accent.copy(alpha = 0.16f)),
         contentAlignment = Alignment.Center
     ) {
-        PandaGlyphIcon(glyph = glyph, accent = SportCardColor, principal = accent, size = 32.dp)
+        PandaGlyphIcon(glyph = glyph, accent = MaterialTheme.colorScheme.surface, principal = accent, size = 32.dp)
     }
 }
 

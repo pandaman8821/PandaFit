@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.2.1: exportar GPX y widget (sueno, +1 vaso de agua) -->
+<resources>
+    <string name="gpx_export">Exportar rota GPX</string>
+    <string name="gpx_chooser">Salvar ou enviar a rota</string>
+    <string name="widget_sleep">Sono: %1$d h %2$d min</string>
+    <string name="widget_sleep_none">Sono: sem dados da noite</string>
+    <string name="widget_add_water">Adicionar um copo de água</string>
+</resources>

@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 //  Panda Fit - AIAssistantScreen.kt
 //  PANTALLA DEL ASISTENTE IA FITNESS (nueva funcion obligatoria).
 //
@@ -312,7 +312,15 @@ fun AIAssistantScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(state.messages, key = { it.id }) { message ->
-                    ChatBubble(message = message, onSpeak = { viewModel.listen(it) })
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        ChatBubble(message = message, onSpeak = { viewModel.listen(it) })
+                        // 0.2.1: respuestas sugeridas, solo bajo el ultimo mensaje de Panda.
+                        if (message.sugerencias.isNotEmpty() && !message.isStreaming && !state.isThinking &&
+                            message.id == state.messages.lastOrNull()?.id
+                        ) {
+                            RespuestasSugeridas(message.sugerencias, onClick = { viewModel.sendSuggestion(it) })
+                        }
+                    }
                 }
                 if (state.isThinking) {
                     item { ThinkingBubble() }
@@ -447,6 +455,27 @@ fun AIAssistantScreen(
 // ============================================================================
 //  BURBUJA DE CHAT
 // ============================================================================
+/** 0.2.1: botones con las respuestas que Panda propone; un toque las envia. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun RespuestasSugeridas(opciones: List<String>, onClick: (String) -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 6.dp, top = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        opciones.forEach { opcion ->
+            PandaGlassPill(
+                text = opcion,
+                accent = MaterialTheme.colorScheme.primary,
+                onClick = { onClick(opcion) }
+            )
+        }
+    }
+}
+
 @Composable
 private fun ChatBubble(message: ChatMessage, onSpeak: (String) -> Unit) {
     val tokens = PandaFitTheme.colors

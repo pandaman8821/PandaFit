@@ -63,6 +63,7 @@ class SharedPreferencesHelper(context: Context) {
         const val VOICE_MODE = "modo_voz_asistente"
         const val DYNAMIC_COLOR = "color_dinamico"
         const val DARK_THEME_OVERRIDE = "tema_forzado"      // -1 sistema, 0 claro, 1 oscuro
+        const val TEXT_SCALE = "tamano_letra"               // 0.2.2: 100, 115 o 130 (%)
         const val LAST_DEVICE = "ultima_banda_ble"
         const val LAST_DEVICE_NAME = "ultima_banda_ble_nombre"
         const val HEALTH_CONNECT_GRANTED = "health_connect_autorizado"
@@ -252,10 +253,18 @@ class SharedPreferencesHelper(context: Context) {
         get() = prefs.getBoolean(Keys.DYNAMIC_COLOR, false)
         set(value) = prefs.edit().putBoolean(Keys.DYNAMIC_COLOR, value).apply()
 
-    /** -1 = seguir al sistema (automatico), 0 = claro, 1 = oscuro. */
+    /**
+     * -1 = seguir al sistema (automatico), 0 = claro, 1 = oscuro.
+     * 0.2.2: por defecto OSCURO (el diseno de siempre); se cambia en Perfil.
+     */
     var darkThemeOverride: Int
-        get() = prefs.getInt(Keys.DARK_THEME_OVERRIDE, -1)
+        get() = prefs.getInt(Keys.DARK_THEME_OVERRIDE, 1)
         set(value) = prefs.edit().putInt(Keys.DARK_THEME_OVERRIDE, value).apply()
+
+    /** 0.2.2: tamaño de letra de la app en % (100 normal, 115 grande, 130 muy grande). */
+    var textScalePercent: Int
+        get() = prefs.getInt(Keys.TEXT_SCALE, 100).let { if (it in listOf(100, 115, 130)) it else 100 }
+        set(value) = prefs.edit().putInt(Keys.TEXT_SCALE, value).apply()
 
     var lastBleDeviceAddress: String?
         get() = prefs.getString(Keys.LAST_DEVICE, null)

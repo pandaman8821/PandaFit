@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 //  Panda Fit - ClimaCard.kt
 //  0.0.3: tarjeta del CLIMA en Inicio: ciudad, temperatura grande, estado del
 //  cielo con icono animado, max/min, sensacion, viento, humedad y un consejo
@@ -209,6 +209,7 @@ private fun Dato(titulo: String, valor: String, color: Color, modifier: Modifier
 
 @Composable
 private fun PinUbicacion(color: Color) {
+    val fondo = MaterialTheme.colorScheme.surface   // 0.2.2: tema claro u oscuro
     Canvas(Modifier.size(14.dp)) {
         val w = size.width
         val p = Path().apply {
@@ -218,7 +219,7 @@ private fun PinUbicacion(color: Color) {
             close()
         }
         drawPath(p, color)
-        drawCircle(Color(0xFF171A20), w * 0.16f, Offset(w / 2, w * 0.38f))
+        drawCircle(fondo, w * 0.16f, Offset(w / 2, w * 0.38f))
     }
 }
 
@@ -228,13 +229,14 @@ fun IconoClima(cielo: Cielo, dia: Boolean, modifier: Modifier = Modifier) {
     val t by rememberInfiniteTransition(label = "clima").animateFloat(
         0f, 1f, infiniteRepeatable(tween(4000, easing = LinearEasing), RepeatMode.Restart), label = "t"
     )
+    val fondo = MaterialTheme.colorScheme.surface   // 0.2.2: la luna se recorta con el color de la tarjeta
     Canvas(modifier) {
         val s = size.minDimension / 64f
         val flota = 1.5f * s * sin(2 * PI.toFloat() * t)
         when (cielo) {
-            Cielo.DESPEJADO -> if (dia) sol(Offset(32 * s, 32 * s), 13 * s, t) else luna(Offset(32 * s, 30 * s), 15 * s)
+            Cielo.DESPEJADO -> if (dia) sol(Offset(32 * s, 32 * s), 13 * s, t) else luna(Offset(32 * s, 30 * s), 15 * s, fondo)
             Cielo.POCO_NUBOSO -> {
-                if (dia) sol(Offset(22 * s, 22 * s), 10 * s, t) else luna(Offset(22 * s, 22 * s), 11 * s)
+                if (dia) sol(Offset(22 * s, 22 * s), 10 * s, t) else luna(Offset(22 * s, 22 * s), 11 * s, fondo)
                 nube(Offset(36 * s, 40 * s + flota), 15 * s, NUBE)
             }
             Cielo.NUBLADO -> {
@@ -287,10 +289,10 @@ private fun DrawScope.sol(c: Offset, r: Float, t: Float) {
     drawCircle(SOL, r, c)
 }
 
-private fun DrawScope.luna(c: Offset, r: Float) {
+private fun DrawScope.luna(c: Offset, r: Float, fondo: Color) {
     drawCircle(LUNA.copy(alpha = 0.18f), r * 1.4f, c)
     drawCircle(LUNA, r, c)
-    drawCircle(Color(0xFF171A20), r * 0.85f, Offset(c.x + r * 0.45f, c.y - r * 0.3f))
+    drawCircle(fondo, r * 0.85f, Offset(c.x + r * 0.45f, c.y - r * 0.3f))
 }
 
 private fun DrawScope.nube(c: Offset, r: Float, color: Color) {

@@ -75,11 +75,43 @@
         android:progressBackgroundTint="#FF2A2E36"
         android:progressTint="#FF9BE15D" />
 
-    <TextView
-        android:id="@+id/widget_water"
-        android:layout_width="wrap_content"
+    <!-- 0.2.1: agua + boton "+1 vaso" y el sueno de anoche. -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:textColor="#FF38D3E8"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_water"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="#FF38D3E8"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/widget_add_water"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/widget_btn_bg"
+            android:contentDescription="@string/widget_add_water"
+            android:paddingStart="10dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="3dp"
+            android:text="+1 💧"
+            android:textColor="#FF38D3E8"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_sleep"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="#FFB39DFF"
         android:textSize="13sp" />
 </LinearLayout>

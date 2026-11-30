@@ -221,7 +221,9 @@ data class ChatMessage(
     val timestamp: Long = System.currentTimeMillis(),
     val isStreaming: Boolean = false,
     val plan: TrainingPlan? = null,
-    val notice: String? = null
+    val notice: String? = null,
+    /** 0.2.1: respuestas cortas que la IA propone (botones bajo el mensaje). */
+    val sugerencias: List<String> = emptyList()
 )
 
 // ---------------------------------------------------------------------------

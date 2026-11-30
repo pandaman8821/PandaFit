@@ -2,6 +2,8 @@
 //  Panda Fit - PandaWidget.kt
 //  WIDGET DE PANTALLA DE INICIO (v22): pasos de hoy, barra de la meta, agua y
 //  racha, sin abrir la app. Al tocarlo se abre Panda Fit.
+//  0.2.1: tambien el sueno de anoche y un boton "+1 vaso" de agua que lo
+//  apunta sin abrir la app.
 //  Lo actualizan el servicio en segundo plano y la app cada minuto; el sistema
 //  ademas lo refresca cada 30 min (updatePeriodMillis).
 // ============================================================================
@@ -18,7 +20,9 @@ import com.pandafit.app.MainActivity
 import com.pandafit.app.PandaFitApplication
 import com.pandafit.app.R
 import com.pandafit.app.data.Racha
+import com.pandafit.app.data.ResumenDia
 import java.text.NumberFormat
+import java.time.LocalDate
 
 class PandaWidget : AppWidgetProvider() {
 
@@ -26,8 +30,36 @@ class PandaWidget : AppWidgetProvider() {
         actualizarDesdeApp(context)
     }
 
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == ACCION_AGUA) {
+            runCatching {
+                val app = context.applicationContext as? PandaFitApplication ?: return
+                app.dayLog.cambiarAgua(1)
+                actualizarDesdeApp(context)
+                // 0.2.2: si venia del aviso de agua, el aviso se cierra.
+                androidx.core.app.NotificationManagerCompat.from(context)
+                    .cancel(com.pandafit.app.data.AvisosActividad.ID_AGUA)
+            }
+        }
+    }
+
     companion object {
-        /** Lee los datos de la app (pasos medidos, agua, racha) y pinta los widgets. */
+        /** 0.2.1: boton "+1 vaso" del widget. */
+        const val ACCION_AGUA = "com.pandafit.app.widget.AGUA"
+
+        /**
+         * Minutos dormidos de anoche: la noche guardada hoy o, si aun no hay,
+         * la de ayer (como mucho). null si no hay datos. Funcion pura.
+         */
+        fun suenoAnoche(dias: List<ResumenDia>, hoy: LocalDate = LocalDate.now()): Int? {
+            val claves = listOf(hoy.toString(), hoy.minusDays(1).toString())
+            return claves.firstNotNullOfOrNull { k ->
+                dias.firstOrNull { it.fecha == k }?.sueno?.dormidoMin?.takeIf { it > 0 }
+            }
+        }
+
+        /** Lee los datos de la app (pasos medidos, agua, sueno, racha) y pinta los widgets. */
         fun actualizarDesdeApp(context: Context) {
             runCatching {
                 val app = context.applicationContext as? PandaFitApplication ?: return
@@ -35,11 +67,13 @@ class PandaWidget : AppWidgetProvider() {
                 val meta = app.preferences.stepGoal
                 val log = app.dayLog.estado.value
                 val racha = Racha.calcular(app.preferences.cachedHistory.days, meta)
-                actualizar(context, pasos, meta, log.vasosAgua, app.preferences.waterGoalGlasses, racha)
+                val sueno = app.bleManager.sleepFromBand.value?.dormidoMin?.takeIf { it > 0 }
+                    ?: suenoAnoche(app.archivo.dias.value)
+                actualizar(context, pasos, meta, log.vasosAgua, app.preferences.waterGoalGlasses, racha, sueno)
             }
         }
 
-        fun actualizar(context: Context, pasos: Int, meta: Int, vasos: Int, metaAgua: Int, racha: Int) {
+        fun actualizar(context: Context, pasos: Int, meta: Int, vasos: Int, metaAgua: Int, racha: Int, suenoMin: Int? = null) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(ComponentName(context, PandaWidget::class.java))
             if (ids.isEmpty()) return
@@ -53,12 +87,23 @@ class PandaWidget : AppWidgetProvider() {
                     R.id.widget_streak,
                     if (racha > 0) context.resources.getQuantityString(R.plurals.home_streak, racha, racha) else ""
                 )
+                setTextViewText(
+                    R.id.widget_sleep,
+                    if (suenoMin != null) context.getString(R.string.widget_sleep, suenoMin / 60, suenoMin % 60)
+                    else context.getString(R.string.widget_sleep_none)
+                )
                 val abrir = PendingIntent.getActivity(
                     context, 0,
                     Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
                 setOnClickPendingIntent(R.id.widget_root, abrir)
+                val agua = PendingIntent.getBroadcast(
+                    context, 1,
+                    Intent(context, PandaWidget::class.java).setAction(ACCION_AGUA),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+                setOnClickPendingIntent(R.id.widget_add_water, agua)
             }
             manager.updateAppWidget(ids, vistas)
         }
