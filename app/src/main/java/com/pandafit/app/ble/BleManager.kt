@@ -78,6 +78,12 @@ class BleManager(context: Context) {
     private val _devices = MutableStateFlow<List<PandaDevice>>(emptyList())
     val devices: StateFlow<List<PandaDevice>> = _devices.asStateFlow()
 
+    /** 0.1.10: nombre del reloj Wear OS que se intento conectar (null = sin aviso). */
+    private val _relojWearOs = MutableStateFlow<String?>(null)
+    val relojWearOs: StateFlow<String?> = _relojWearOs.asStateFlow()
+
+    fun cerrarAvisoWearOs() { _relojWearOs.value = null }
+
     private val _vitals = MutableStateFlow(LiveVitals())
     val vitals: StateFlow<LiveVitals> = _vitals.asStateFlow()
 
@@ -421,6 +427,28 @@ class BleManager(context: Context) {
             _state.value = BleState.ERROR
             return
         }
+        // 0.1.10: Pixel Watch, Galaxy Watch y demas Wear OS no comparten datos
+        // por Bluetooth: no se intenta (antes eran 10 reintentos sin servicios).
+        val nombre = _devices.value.firstOrNull { it.address == address }?.name
+            ?: runCatching { device.name }.getOrNull()
+        if (BleProtocol.esRelojWearOs(nombre)) {
+            this.autoReconnect = false
+            stopScan()
+            closeGatt()
+            targetAddress = null
+            _state.value = BleState.DISCONNECTED
+            _relojWearOs.value = nombre
+            scope.launch {
+                _log.emit(tl("$nombre no comparte datos por Bluetooth: usa Health Connect",
+                    "$nombre doesn't share data over Bluetooth: use Health Connect",
+                    "$nombre não compartilha dados por Bluetooth: use o Health Connect",
+                    "$nombre ne partage pas ses données en Bluetooth : utilise Health Connect",
+                    "$nombre non condivide i dati via Bluetooth: usa Health Connect",
+                    "$nombre teilt keine Daten über Bluetooth: Nutze Health Connect"))
+            }
+            return
+        }
+        _relojWearOs.value = null
         this.autoReconnect = autoReconnect
         targetAddress = address
         stopScan()

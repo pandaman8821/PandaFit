@@ -149,6 +149,25 @@ object BleProtocol {
         else -> FamiliaReloj.DESCONOCIDA
     }
 
+    /**
+     * 0.1.10: relojes Wear OS / Tizen (Pixel Watch, Galaxy Watch...). Solo hablan
+     * con su app oficial por un enlace cifrado y NO publican pulso ni pasos por
+     * Bluetooth a otras apps: conectarse da 10 reintentos sin servicios. Sus
+     * datos llegan por Health Connect (Fitbit / Samsung Health los escriben ahi).
+     */
+    private val RELOJES_WEAR_OS = listOf(
+        "pixel watch", "galaxy watch", "gear s", "wear os", "wearos", "ticwatch", "mobvoi",
+        "fossil gen", "skagen falster", "oneplus watch", "oppo watch", "montblanc summit",
+        "mk access", "tag heuer connected", "xiaomi watch 2"
+    )
+
+    /** true si el nombre anunciado es de un reloj Wear OS/Tizen (no se lee por BLE). */
+    fun esRelojWearOs(nombre: String?): Boolean {
+        val n = nombre?.lowercase()?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+        if (n.isEmpty()) return false
+        return RELOJES_WEAR_OS.any { n.contains(it) }
+    }
+
     /** Servicios del estandar que nunca llevan el canal de datos propietario. */
     val SERVICIOS_ESTANDAR_BASE: Set<UUID> = setOf(
         GENERIC_ACCESS, GENERIC_ATTRIBUTE, DEVICE_INFORMATION

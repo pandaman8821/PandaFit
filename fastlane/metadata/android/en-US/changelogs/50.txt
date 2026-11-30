@@ -1,0 +1,1 @@
+* Wear OS watches (Pixel Watch, Galaxy Watch...) no longer keep retrying to connect: the app explains they don't share data over Bluetooth and offers Health Connect.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 0.1.10: aviso para relojes Wear OS (Pixel Watch, Galaxy Watch...) -->
+<resources>
+    <string name="wear_title">%1$s no se puede leer por Bluetooth</string>
+    <string name="wear_body">Los relojes Wear OS (Pixel Watch, Galaxy Watch…) solo comparten sus datos con su app oficial. Panda Fit puede leerlos a través de Health Connect.</string>
+    <string name="wear_steps">1. Pixel Watch: en la app Fitbit, Ajustes → Health Connect.\n2. Galaxy Watch: en Samsung Health, Ajustes → Health Connect.\n3. Aquí: activa Health Connect.</string>
+    <string name="wear_hc_button">Activar Health Connect</string>
+    <string name="wear_ok">Entendido</string>
+</resources>

@@ -127,6 +127,7 @@ fun HomeScreen(
     val syncMessage by viewModel.syncMessage.collectAsStateWithLifecycle()
     val dayLog by viewModel.dayLog.collectAsStateWithLifecycle()
     val bandSleep by viewModel.bandSleep.collectAsStateWithLifecycle()
+    val relojWearOs by viewModel.relojWearOs.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     // Registro BLE de los ultimos segundos, para poder ver QUE pasa sin adb/Logcat.
@@ -202,6 +203,22 @@ fun HomeScreen(
                     showDiagnostic = true
                 }
             )
+        }
+
+        // ------------------------- 0.1.10: AVISO RELOJ WEAR OS -> HEALTH CONNECT
+        relojWearOs?.let { nombre ->
+            item {
+                AvisoWearOsCard(
+                    nombre = nombre,
+                    hcConcedido = state.healthConnectGranted,
+                    onHealthConnect = {
+                        val helper = viewModel.healthConnectHelper()
+                        if (helper.isAvailable()) healthConnectLauncher.launch(helper.readPermissions)
+                        else onOpenHealth()
+                    },
+                    onCerrar = viewModel::cerrarAvisoWearOs
+                )
+            }
         }
 
         // ------------------------------- REGISTRO BLE (diagnostico en pantalla)
@@ -1050,6 +1067,68 @@ private fun VitalTile(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
+    }
+}
+
+/**
+ * 0.1.10: el usuario eligio un Pixel Watch / Galaxy Watch (Wear OS). Esos relojes
+ * no dan sus datos por Bluetooth a otras apps; se explica y se ofrece Health Connect.
+ */
+@Composable
+private fun AvisoWearOsCard(
+    nombre: String,
+    hcConcedido: Boolean,
+    onHealthConnect: () -> Unit,
+    onCerrar: () -> Unit
+) {
+    PandaGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        glowAccent = MaterialTheme.colorScheme.tertiary,
+        glow = 0.26f
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = "⌚", fontSize = 22.sp)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.wear_title, nombre),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.wear_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.wear_steps),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (hcConcedido) {
+                    StatusChip(text = stringResource(R.string.home_hc_active), accent = MaterialTheme.colorScheme.secondary)
+                } else {
+                    PandaGlassPill(
+                        text = stringResource(R.string.wear_hc_button),
+                        icon = Icons.Filled.Refresh,
+                        selected = true,
+                        onClick = onHealthConnect
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                PandaGlassPill(
+                    text = stringResource(R.string.wear_ok),
+                    accent = MaterialTheme.colorScheme.onSurfaceVariant,
+                    onClick = onCerrar
+                )
+            }
+        }
     }
 }
 

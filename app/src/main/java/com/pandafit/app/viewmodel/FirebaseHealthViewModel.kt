@@ -412,7 +412,11 @@ class FirebaseHealthViewModel(application: Application) : AndroidViewModel(appli
             }
 
             // 5) Reconexion instantanea a la banda conocida.
-            prefs.lastBleDeviceAddress?.let { ble.connectLastKnown(it) }
+            prefs.lastBleDeviceAddress?.let {
+                ble.connectLastKnown(it)
+                // 0.1.10: si el guardado era un Wear OS (versiones anteriores), se olvida.
+                if (ble.relojWearOs.value != null) prefs.lastBleDeviceAddress = null
+            }
 
             // 6) Refresco periodico del dia (pasos avanzan aunque no haya banda).
             startPeriodicRefresh()
@@ -549,8 +553,14 @@ class FirebaseHealthViewModel(application: Application) : AndroidViewModel(appli
 
     fun connectDevice(address: String) {
         ble.connect(address)
-        prefs.lastBleDeviceAddress = address
+        // 0.1.10: un Wear OS no se guarda (si no, se reintentaria en cada arranque).
+        prefs.lastBleDeviceAddress = if (ble.relojWearOs.value != null) null else address
     }
+
+    /** 0.1.10: nombre del Pixel Watch / Galaxy Watch... que no se puede leer por BLE. */
+    val relojWearOs: StateFlow<String?> = ble.relojWearOs
+
+    fun cerrarAvisoWearOs() = ble.cerrarAvisoWearOs()
 
     fun disconnectDevice() {
         ble.disconnect()
