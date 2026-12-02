@@ -570,7 +570,7 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun fallbackToLocal(intent: AiIntent?, userText: String, reason: String) {
         val report = FitnessEngine.analyze(today, history, prefs.sleepGoalHours)
         val answer = if (intent?.wantsPlan == true) {
-            val plan = FitnessEngine.localPlan(today, history)
+            val plan = FitnessEngine.localPlan(today, history, recuperacion = pandaApp.recuperacionHoy()?.puntos)
             _state.value = _state.value.copy(lastPlan = plan)
             repository.syncPlan(plan)
             buildLocalPlanText(plan)
@@ -597,7 +597,7 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
     /** Convierte en objeto el plan que hay dentro del ultimo mensaje del asistente. */
     private fun attachParsedPlan() {
         val last = _state.value.messages.lastOrNull { it.role == ChatRole.ASSISTANT } ?: return
-        val plan = TrainingPlanParser.parse(last.text) ?: FitnessEngine.localPlan(today, history)
+        val plan = TrainingPlanParser.parse(last.text) ?: FitnessEngine.localPlan(today, history, recuperacion = pandaApp.recuperacionHoy()?.puntos)
         val updated = _state.value.messages.map {
             if (it.id == last.id) it.copy(plan = plan) else it
         }

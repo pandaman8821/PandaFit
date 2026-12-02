@@ -70,6 +70,8 @@ class PandaWidget : AppWidgetProvider() {
                 val sueno = app.bleManager.sleepFromBand.value?.dormidoMin?.takeIf { it > 0 }
                     ?: suenoAnoche(app.archivo.dias.value)
                 actualizar(context, pasos, meta, log.vasosAgua, app.preferences.waterGoalGlasses, racha, sueno)
+                // 0.2.4: tambien el widget pequeno 2x1.
+                PandaWidgetMini.actualizar(context, pasos, meta, log.vasosAgua, app.preferences.waterGoalGlasses)
             }
         }
 

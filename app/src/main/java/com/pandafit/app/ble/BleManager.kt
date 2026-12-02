@@ -176,6 +176,55 @@ class BleManager(context: Context) {
     private val _presion = MutableStateFlow<Pair<Int, Int>?>(null)
     val bloodPressure: StateFlow<Pair<Int, Int>?> = _presion.asStateFlow()
 
+    // ------------------------------------------------------------------------
+    //  0.2.6: FUNCION EN PRUEBA "mas dias de historial" (0x33, argumentos 1-4).
+    //  Solo se llama A MANO desde "Tu reloj", tras dos avisos. NUNCA sola.
+    // ------------------------------------------------------------------------
+    private val _historialReloj = MutableStateFlow<List<String>>(emptyList())
+
+    /** Lo recibido en la ultima peticion manual (lineas para la pantalla). */
+    val historialReloj: StateFlow<List<String>> = _historialReloj.asStateFlow()
+
+    /** La app lo usa para guardar en el archivo: (dias atras: 1 = ayer, 2 = anteayer; pasos; sueno). */
+    var alRecibirHistorial: ((Int, Int?, BleProtocol.SuenoBanda?) -> Unit)? = null
+
+    @Volatile
+    private var ultimoHistorialManual = 0L
+
+    private fun nombreDiaAtras(atras: Int): String =
+        if (atras == 2) tl("Anteayer", "Day before yesterday", "Anteontem", "Avant-hier", "L'altro ieri", "Vorgestern")
+        else tl("Ayer", "Yesterday", "Ontem", "Hier", "Ieri", "Gestern")
+
+    /** false si no se pudo pedir (sin conexion, reloj no compatible o pedido hace menos de 1 min). */
+    fun pedirHistorialManual(): Boolean {
+        val g = gatt
+        if (g == null || _state.value != BleState.CONNECTED) {
+            _log.tryEmit(tl("Conecta la pulsera primero", "Connect the band first", "Conecte a pulseira primeiro", "Connecte d'abord le bracelet", "Collega prima il braccialetto", "Verbinde zuerst das Armband"))
+            return false
+        }
+        if (familia?.aceptaComandosMoyoung != true) {
+            _log.tryEmit(tl("Este reloj no admite esta medición desde la app", "This watch doesn't support this measurement from the app", "Este relógio não aceita esta medição pelo app", "Cette montre ne permet pas cette mesure depuis l'appli", "Questo orologio non supporta questa misurazione dall'app", "Diese Uhr unterstützt diese Messung über die App nicht"))
+            return false
+        }
+        val ahora = System.currentTimeMillis()
+        if (ahora - ultimoHistorialManual < 60_000) return false
+        ultimoHistorialManual = ahora
+        _historialReloj.value = emptyList()
+        scope.launch {
+            _log.emit(tl("Pidiendo al reloj el historial de ayer y anteayer (función en prueba)", "Asking the watch for yesterday's and the day before's history (experimental)", "Pedindo ao relógio o histórico de ontem e anteontem (função em teste)", "Demande à la montre de l'historique d'hier et d'avant-hier (fonction en test)", "Chiedo all'orologio lo storico di ieri e dell'altro ieri (funzione in prova)", "Frage die Uhr nach dem Verlauf von gestern und vorgestern (Testfunktion)"))
+            val esK56 = usarCanalK56(g)
+            listOf(
+                BleProtocol.Arg.PASOS_AYER, BleProtocol.Arg.PASOS_ANTEAYER,
+                BleProtocol.Arg.SUENO_AYER, BleProtocol.Arg.SUENO_ANTEAYER
+            ).forEach { arg ->
+                val payload = byteArrayOf(arg.toByte())
+                if (esK56) requestK56(g, BleProtocol.Cmd.HISTORICO, payload) else writeCommand(g, BleProtocol.Cmd.HISTORICO, payload)
+                delay(1_500)
+            }
+        }
+        return true
+    }
+
     /** Medianoche: los contadores del reloj vuelven a 0 y el sueno es de otra noche. */
     fun nuevoDia() {
         _stepsFromBand.value = null
@@ -1231,13 +1280,37 @@ class BleManager(context: Context) {
                 if (dia == BleProtocol.Arg.SUENO_AYER || dia == BleProtocol.Arg.SUENO_ANTEAYER) {
                     BleProtocol.leerSueno(paquete.payload)?.let { s ->
                         scope.launch { _log.emit(tl("Sueño de noches anteriores", "Sleep from previous nights", "Sono das noites anteriores", "Sommeil des nuits précédentes", "Sonno delle notti precedenti", "Schlaf der vorigen Nächte") + ": ${formatoSueno(s)}") }
+                        // 0.2.6: se guarda en el archivo y se ensena en "Tu reloj".
+                        val atras = if (dia == BleProtocol.Arg.SUENO_AYER) 1 else 2
+                        runCatching { alRecibirHistorial?.invoke(atras, null, s) }
+                        _historialReloj.value = _historialReloj.value +
+                            (nombreDiaAtras(atras) + ": " + tl("sueño", "sleep", "sono", "sommeil", "sonno", "Schlaf") + " " + formatoSueno(s))
                     }
                 } else {
+                    val conDia = paquete.payload.size % 3 == 1
                     BleProtocol.leerPasosCanal(
-                        if (paquete.payload.size % 3 == 1) paquete.payload.copyOfRange(1, paquete.payload.size)
+                        if (conDia) paquete.payload.copyOfRange(1, paquete.payload.size)
                         else paquete.payload
                     )?.let { (pasos, _, _) ->
-                        if (pasos > 0) scope.launch { _log.emit(tl("Pasos de ayer según el reloj", "Yesterday's steps from the watch", "Passos de ontem segundo o relógio", "Pas d'hier selon la montre", "Passi di ieri secondo l'orologio", "Schritte von gestern laut Uhr") + ": $pasos") }
+                        if (pasos > 0) {
+                            // 0.2.6: dia 1 = ayer, 2 = anteayer (antes todo se anunciaba como "ayer").
+                            val atras = when {
+                                conDia && dia == BleProtocol.Arg.PASOS_AYER -> 1
+                                conDia && dia == BleProtocol.Arg.PASOS_ANTEAYER -> 2
+                                else -> null
+                            }
+                            scope.launch {
+                                _log.emit(
+                                    (if (atras == 2) tl("Pasos de anteayer según el reloj", "Steps from the day before yesterday from the watch", "Passos de anteontem segundo o relógio", "Pas d'avant-hier selon la montre", "Passi dell'altro ieri secondo l'orologio", "Schritte von vorgestern laut Uhr")
+                                    else tl("Pasos de ayer según el reloj", "Yesterday's steps from the watch", "Passos de ontem segundo o relógio", "Pas d'hier selon la montre", "Passi di ieri secondo l'orologio", "Schritte von gestern laut Uhr")) + ": $pasos"
+                                )
+                            }
+                            if (atras != null) {
+                                runCatching { alRecibirHistorial?.invoke(atras, pasos, null) }
+                                _historialReloj.value = _historialReloj.value +
+                                    (nombreDiaAtras(atras) + ": $pasos " + tl("pasos", "steps", "passos", "pas", "passi", "Schritte"))
+                            }
+                        }
                     }
                 }
             }

@@ -282,12 +282,15 @@ object FitnessEngine {
     fun localPlan(
         today: DailyMetrics,
         history: MetricSeries,
-        wantsMuscle: Boolean = false
+        wantsMuscle: Boolean = false,
+        /** 0.2.5: recuperacion de hoy (0-100). Baja (<50) = sesiones mas cortas y suaves. */
+        recuperacion: Int? = null
     ): TrainingPlan {
         val avgSteps = if (history.days.isNotEmpty()) history.averageSteps else today.steps
         val avgSleep = if (history.days.isNotEmpty()) history.averageSleep else today.sleepHours
         val lowSleep = avgSleep > 0 && avgSleep < 6.5
         val veryActive = avgSteps >= 12_000
+        val recuperacionBaja = recuperacion != null && recuperacion < 50
 
         val daysPerWeek = when {
             lowSleep -> 3
@@ -296,6 +299,7 @@ object FitnessEngine {
             else -> 3
         }
         val minutesPerSession = when {
+            recuperacionBaja -> 25
             dayProgress(today) < 0.4 -> 25
             veryActive -> 50
             else -> 35
@@ -314,7 +318,7 @@ object FitnessEngine {
             day = "LUNES",
             focus = t("Fuerza cuerpo completo", "Full-body strength", "Força corpo inteiro", "Renforcement complet", "Forza total body", "Ganzkörperkraft"),
             totalMinutes = minutesPerSession,
-            intensity = if (lowSleep) "Baja" else "Media",
+            intensity = if (lowSleep || recuperacionBaja) "Baja" else "Media",
             exercises = listOf(
                 ExerciseItem(t("Sentadillas al aire", "Air squats", "Agachamentos livres", "Squats au poids du corps", "Squat a corpo libero", "Kniebeugen"), 3, "12", 0, 45,
                     t("Rodillas alineadas con los pies", "Knees in line with your feet", "Joelhos alinhados com os pés",
@@ -331,7 +335,7 @@ object FitnessEngine {
             focus = if (veryActive) t("Cardio intervalos suaves", "Easy interval cardio", "Cardio intervalado leve", "Cardio fractionné léger", "Cardio a intervalli leggeri", "Lockeres Intervall-Cardio")
             else t("Cardio continuo", "Steady cardio", "Cardio contínuo", "Cardio continu", "Cardio continuo", "Gleichmäßiges Cardio"),
             totalMinutes = minutesPerSession,
-            intensity = if (lowSleep) "Baja" else "Media",
+            intensity = if (lowSleep || recuperacionBaja) "Baja" else "Media",
             exercises = listOf(
                 ExerciseItem(t("Caminata rápida", "Brisk walk", "Caminhada rápida", "Marche rapide", "Camminata veloce", "Zügiges Gehen"), durationMinutes = minutesPerSession - 10,
                     notes = t("Ritmo en el que puedas hablar", "A pace at which you can talk", "Ritmo em que você consiga falar",

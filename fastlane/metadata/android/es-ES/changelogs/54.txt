@@ -1,0 +1,5 @@
+* Nuevo widget pequeño 2x1: pasos de hoy, barra de la meta y botón "+1 vaso".
+* Peso y medidas: apunta tu peso (y, si quieres, la cintura) cada día y mira la gráfica.
+* Exportar a CSV los días y los entrenamientos, para abrirlos en Excel u hojas de cálculo.
+* Copia de seguridad automática cada 7 días (se guardan las 4 últimas), con opción de compartirla o restaurarla.
+* Medallas nuevas: rachas de 14, 60 y 100 días, 25.000 pasos, 25 y 50 entrenos y más.

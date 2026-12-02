@@ -121,6 +121,9 @@ fun HomeScreen(
     onOpenTraining: () -> Unit,
     onOpenHealth: () -> Unit,
     onOpenLogros: () -> Unit = {},
+    onOpenExtras: () -> Unit = {},
+    onOpenComidas: () -> Unit = {},
+    onOpenReloj: () -> Unit = {},
     viewModel: FirebaseHealthViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -352,6 +355,8 @@ fun HomeScreen(
             onMeasureSpo2 = viewModel::measureSpo2,
             onMeasureBp = viewModel::measureBloodPressure
         )
+        // 0.2.5: recuperacion de hoy (sueno + pulso en reposo + esfuerzo de ayer).
+        item { RecuperacionCard() }
         item { StepsTodayCard(state, dayLog, acciones) }
         item { SleepTodayCard(state, bandSleep, metaHoras = 8, acciones = acciones) }
         item { HeartZonesCard(state, dayLog, edad = viewModel.userAge, acciones = acciones) }
@@ -369,6 +374,14 @@ fun HomeScreen(
         item { ExerciseLinkCard(onOpenTraining = onOpenTraining) }
         // v26: medallas y retos de la semana.
         item { LogrosHomeCard(onOpen = onOpenLogros) }
+        // 0.2.4: peso y medidas, exportar a CSV y copias automaticas.
+        item { ExtrasHomeCard(onOpen = onOpenExtras) }
+        // 0.2.5: comidas con foto + IA (solo version completa).
+        if (!com.pandafit.app.servicios.ServiciosSabor.LIBRE) {
+            item { ComidasHomeCard(onOpen = onOpenComidas) }
+        }
+        // 0.2.6: tu reloj (bateria, alertas de pulso y funciones en prueba).
+        item { RelojHomeCard(onOpen = onOpenReloj) }
 
         // ---------------------------------------- COMPARTIR MIS RESULTADOS
         // Crea una imagen con las cifras de hoy y abre el menu de Android

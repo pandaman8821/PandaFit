@@ -146,8 +146,13 @@ data class AiRequest(
     /** 0.0.9: modelo concreto para esta peticion (null = el elegido por el usuario). */
     val model: String? = null,
     /** 0.1.3: modo rapido: pedir al modelo que razone poco (responde antes). */
-    val rapido: Boolean = false
+    val rapido: Boolean = false,
+    /** 0.2.5: foto adjunta al ULTIMO mensaje del usuario (comidas). DeepSeek no la admite. */
+    val imagen: ImagenIA? = null
 )
+
+/** 0.2.5: imagen en base64 (sin saltos de linea) para mandarla a la IA. */
+data class ImagenIA(val mime: String, val base64: String)
 
 /**
  * Contrato que cumple cada proveedor. Se mantiene pequeno a proposito: la app
@@ -346,7 +351,17 @@ internal object AiJson {
                     add(
                         buildJsonObject {
                             put("role", if (turn.fromUser) "user" else "assistant")
-                            put("content", turn.text)
+                            val img = request.imagen
+                            if (img != null && turn.fromUser && turn === request.turns.last()) {
+                                // 0.2.5: texto + foto (formato "image_url" con data URL).
+                                putJsonArray("content") {
+                                    add(buildJsonObject { put("type", "text"); put("text", turn.text) })
+                                    add(buildJsonObject {
+                                        put("type", "image_url")
+                                        put("image_url", buildJsonObject { put("url", "data:${img.mime};base64,${img.base64}") })
+                                    })
+                                }
+                            } else put("content", turn.text)
                         }
                     )
                 }
@@ -425,7 +440,21 @@ internal object AiJson {
                     add(
                         buildJsonObject {
                             put("role", if (turn.fromUser) "user" else "assistant")
-                            put("content", turn.text)
+                            val img = request.imagen
+                            if (img != null && turn.fromUser && turn === request.turns.last()) {
+                                // 0.2.5: foto (base64) + texto.
+                                putJsonArray("content") {
+                                    add(buildJsonObject {
+                                        put("type", "image")
+                                        put("source", buildJsonObject {
+                                            put("type", "base64")
+                                            put("media_type", img.mime)
+                                            put("data", img.base64)
+                                        })
+                                    })
+                                    add(buildJsonObject { put("type", "text"); put("text", turn.text) })
+                                }
+                            } else put("content", turn.text)
                         }
                     )
                 }

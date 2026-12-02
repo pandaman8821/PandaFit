@@ -1,0 +1,5 @@
+* Heart rate zones during workouts: current zone and time in each zone.
+* Alerts for very high or very low heart rate outside workouts, plus a low watch battery alert.
+* Sleep score (0-100) next to the sleep phases chart.
+* 30-day oxygen and blood pressure trends in Health.
+* New "Your watch" screen: battery, alerts and experimental features that are never sent on their own.

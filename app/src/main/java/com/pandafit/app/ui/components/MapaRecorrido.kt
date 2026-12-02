@@ -68,13 +68,12 @@ fun MapaRecorrido(
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapa = remember {
-        Configuration.getInstance().apply {
-            // Politica de OpenStreetMap: identificar la app (sin datos personales).
-            userAgentValue = "PandaFit/" + context.packageName
-            load(context, context.getSharedPreferences("osmdroid", 0))
-        }
+        // 0.2.5: identificacion para OSM + cache de 30 dias (mapa sin conexion).
+        MapaSinConexion.configurar(context)
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
+            // 0.2.5: "solo mapas guardados" = no descarga nada (ahorra datos).
+            setUseDataConnection(!MapaSinConexion.soloGuardados(context))
             setMultiTouchControls(true)
             zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
             isTilesScaledToDpi = true
@@ -102,6 +101,8 @@ fun MapaRecorrido(
         }
     }
     val marcas = remember { MarcasRuta() }
+    // 0.2.5: aviso cuando el mapa tira solo de lo guardado.
+    val sinRed = remember { !MapaSinConexion.hayInternet(context) || MapaSinConexion.soloGuardados(context) }
     val estado = remember { object { var encuadrado = false; var ultimoN = -1 } }
 
     DisposableEffect(lifecycle) {
@@ -169,6 +170,22 @@ fun MapaRecorrido(
                 .background(Color.Black.copy(alpha = 0.45f))
                 .padding(horizontal = 5.dp, vertical = 1.dp)
         )
+        if (sinRed) {
+            Text(
+                com.pandafit.app.ai.Idioma.tr(
+                    "Mapa guardado (sin conexión)", "Saved map (offline)", "Mapa salvo (sem conexão)",
+                    "Carte enregistrée (hors ligne)", "Mappa salvata (offline)", "Gespeicherte Karte (offline)"
+                ),
+                fontSize = 10.sp,
+                color = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
         if (puntos.isEmpty() && posicion == null) {
             Text(
                 androidx.compose.ui.res.stringResource(com.pandafit.app.R.string.map_waiting_gps),

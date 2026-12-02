@@ -216,6 +216,13 @@ class PandaFitBackgroundService : Service() {
                 }
                 val steps = ble.stepsFromBand.value ?: 0
                 notifyUpdate(vitals.heartRate, vitals.spo2, steps)
+                // 0.2.6: alertas de pulso alto/bajo y de bateria baja (solo con lo que ya manda el reloj).
+                runCatching {
+                    com.pandafit.app.data.AlertasReloj.revisar(
+                        this@PandaFitBackgroundService, vitals.heartRate, vitals.measuredAt,
+                        enEntreno = workoutStartElapsed > 0L, bateriaPct = vitals.batteryPercent
+                    )
+                }
                 // Cada 30 s persistimos + sincronizamos con la nube.
                 if (tick % 6 == 0) persistAndSync(ble)
                 // v21: avisos de actividad tambien con la app CERRADA (cada minuto).
@@ -454,7 +461,11 @@ class PandaFitBackgroundService : Service() {
     private fun iniciarMotor(tipo: String, anunciar: Boolean) {
         val prefs = (application as? PandaFitApplication)?.preferences
         val usaGps = tipo in TIPOS_CON_GPS
-        val m = com.pandafit.app.data.MotorEntreno(tipo, usaGps, autoPausa = prefs?.autoPauseEnabled ?: true, idioma = com.pandafit.app.ai.Idioma.actual())
+        val m = com.pandafit.app.data.MotorEntreno(
+            tipo, usaGps, autoPausa = prefs?.autoPauseEnabled ?: true, idioma = com.pandafit.app.ai.Idioma.actual(),
+            // 0.2.6: zonas de pulso con FC max = 220 - edad.
+            fcMax = com.pandafit.app.data.ZonasPulso.fcMax(prefs?.userAge ?: 30)
+        )
         motor = m
         if (prefs?.voiceCoachEnabled != false) {
             if (voz == null) voz = VozEntrenador(this)
@@ -465,9 +476,12 @@ class PandaFitBackgroundService : Service() {
         entrenoJob = scope.launch {
             while (true) {
                 delay(1_000)
-                val pulso = (application as? PandaFitApplication)?.bleManager?.vitals?.value?.heartRate ?: 0
+                val v = (application as? PandaFitApplication)?.bleManager?.vitals?.value
+                val pulso = v?.heartRate ?: 0
+                // 0.2.6: para las zonas solo vale un pulso medido hace poco (el reloj no lo manda seguido).
+                val reciente = v != null && pulso > 0 && System.currentTimeMillis() - v.measuredAt < 90_000
                 if (pulso in 30..220 && !m.pausaManual && !m.pausaAuto) { sumaPulso += pulso; muestrasPulso++ }
-                m.tic(System.currentTimeMillis(), pulso).forEach { voz?.decir(it) }
+                m.tic(System.currentTimeMillis(), pulso, reciente).forEach { voz?.decir(it) }
                 _entreno.value = m.estado()
             }
         }

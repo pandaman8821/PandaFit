@@ -518,7 +518,7 @@ fun SleepTodayCard(
         if (sueno == null || sueno.tramos.isEmpty()) {
             Aviso(stringResource(R.string.today_sleep_no_phases))
         } else {
-            DetalleSueno(sueno)
+            DetalleSueno(sueno, metaHoras)
         }
         // v9: sin boton. Pedir el sueno al reloj (0x32) dejo el sueno del K56 Pro
         // real a cero; hasta tener una lectura segura no se ofrece.
@@ -527,8 +527,33 @@ fun SleepTodayCard(
 }
 
 @Composable
-private fun DetalleSueno(sueno: BleProtocol.SuenoBanda) {
+private fun DetalleSueno(sueno: BleProtocol.SuenoBanda, metaHoras: Int) {
     Column {
+        // 0.2.6: puntuacion del sueno (duracion frente a la meta, profundo y tiempo despierto).
+        com.pandafit.app.data.PuntuacionSueno.calcular(sueno.dormidoMin, metaHoras * 60, sueno.profundoMin, sueno.despiertoMin)?.let { p ->
+            val tr = com.pandafit.app.ai.Idioma
+            val etiqueta = when (com.pandafit.app.data.PuntuacionSueno.etiqueta(p)) {
+                "excelente" -> tr.tr("excelente", "excellent", "excelente", "excellent", "eccellente", "ausgezeichnet")
+                "buena" -> tr.tr("buena", "good", "boa", "bon", "buono", "gut")
+                "regular" -> tr.tr("regular", "fair", "regular", "moyen", "discreto", "mittel")
+                else -> tr.tr("mala", "poor", "ruim", "mauvais", "scarso", "schlecht")
+            }
+            val color = when {
+                p >= 85 -> MaterialTheme.colorScheme.primary
+                p >= 70 -> PandaFitTheme.colors.sleep
+                p >= 50 -> PandaFitTheme.colors.calories
+                else -> PandaFitTheme.colors.heart
+            }
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    tr.tr("Puntuación del sueño", "Sleep score", "Pontuação do sono", "Score de sommeil", "Punteggio del sonno", "Schlafwert"),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text("$p/100 · $etiqueta", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = color)
+            }
+            Spacer(Modifier.height(8.dp))
+        }
         Hipnograma(sueno)
         Spacer(Modifier.height(10.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

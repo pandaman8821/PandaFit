@@ -78,7 +78,7 @@ private fun glyphMedalla(t: TipoMedalla): PandaGlyph = when (t) {
 }
 
 @Composable
-fun LogrosScreen(onBack: () -> Unit) {
+fun LogrosScreen(onBack: () -> Unit, onOpenRetosAmigos: () -> Unit = {}) {
     val app = remember { PandaFitApplication.get() }
     val conseguidas by app.logros.conseguidas.collectAsStateWithLifecycle()
     val dias by app.archivo.dias.collectAsStateWithLifecycle()
@@ -101,6 +101,36 @@ fun LogrosScreen(onBack: () -> Unit) {
                             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     PandaGlassPill(text = stringResource(R.string.action_back), onClick = onBack)
+                }
+            }
+            // 0.2.5: retos con amigos (por codigo, sin servidor).
+            item {
+                PandaGlassCard(
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenRetosAmigos),
+                    cornerRadius = 20.dp, glow = 0f, padding = 14.dp
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(lima.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) { PandaGlyphIcon(PandaGlyph.COMPARTIR, MaterialTheme.colorScheme.surface, principal = lima, size = 24.dp) }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                com.pandafit.app.ai.Idioma.tr("Retos con amigos", "Challenges with friends", "Desafios com amigos", "Défis entre amis", "Sfide con gli amici", "Challenges mit Freunden"),
+                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                com.pandafit.app.ai.Idioma.tr(
+                                    "Compite con un código, sin cuentas ni servidores", "Compete with a code, no accounts or servers",
+                                    "Compita com um código, sem contas nem servidores", "Affrontez-vous avec un code, sans compte ni serveur",
+                                    "Sfidatevi con un codice, senza account né server", "Tritt mit einem Code an, ohne Konten und Server"
+                                ),
+                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(stringResource(R.string.action_see), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = lima)
+                    }
                 }
             }
             item {
@@ -172,11 +202,11 @@ private fun TarjetaMedalla(m: Medalla, fecha: String?, modifier: Modifier = Modi
                 size = 32.dp, animado = ganada)
         }
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(Logros.TEXTOS[m.id]?.first ?: R.string.ach_medals), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+        Text((Logros.TEXTOS[m.id]?.first?.let { stringResource(it) } ?: m.titulo), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
             color = if (ganada) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            if (ganada) stringResource(R.string.ach_earned_on, formatoFecha(fecha!!)) else stringResource(Logros.TEXTOS[m.id]?.second ?: R.string.ach_medals),
+            if (ganada) stringResource(R.string.ach_earned_on, formatoFecha(fecha!!)) else (Logros.TEXTOS[m.id]?.second?.let { stringResource(it) } ?: m.detalle),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 3, minLines = 2, overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center

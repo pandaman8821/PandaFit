@@ -1,0 +1,5 @@
+* Zonas de pulso durante el entreno: zona actual y tiempo en cada zona.
+* Alertas de pulso muy alto o muy bajo fuera de los entrenos, y aviso de batería baja del reloj.
+* Puntuación del sueño (0-100) junto al gráfico de fases.
+* Tendencias de oxígeno y presión de los últimos 30 días en Salud.
+* Nueva pantalla «Tu reloj»: batería, alertas y funciones en prueba que nunca se envían solas.

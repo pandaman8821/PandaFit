@@ -1,0 +1,4 @@
+* Recuperación diaria (0-100): junta el sueño de anoche, el pulso en reposo y el esfuerzo de ayer. La IA y el plan se adaptan a ella.
+* Retos con amigos sin servidores: crea un reto, mándalo por WhatsApp como código y compartid el avance.
+* Mapa sin conexión: las zonas que ya viste se guardan 30 días y se ven sin internet; opción para no gastar datos.
+* Versión completa: apunta comidas con una foto y la IA estima las kcal (Gemini, OpenAI o Claude).

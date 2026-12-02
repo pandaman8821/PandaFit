@@ -30,7 +30,9 @@ object CopiaSeguridad {
     /** Archivos de preferencias que forman parte de la copia. */
     private val ARCHIVOS = listOf(
         SharedPreferencesHelper.PREFS_NAME, "panda_archivo", "panda_entrenos", "panda_logros",
-        "panda_dia", "panda_sueno", "panda_avisos"
+        "panda_dia", "panda_sueno", "panda_avisos", "panda_peso",
+        // 0.2.5: comidas, retos con amigos y ajuste del mapa sin conexion.
+        "panda_comidas", "panda_retos", "panda_mapa"
     )
 
     /** Claves que NUNCA salen en la copia (secretas o ligadas a este movil). */

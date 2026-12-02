@@ -90,6 +90,10 @@ object PandaRoutes {
     const val PROFILE = "profile"
     const val LOGROS = "logros"
     const val BIENVENIDA = "bienvenida"
+    const val EXTRAS = "extras"
+    const val COMIDAS = "comidas"
+    const val RETOS_AMIGOS = "retos_amigos"
+    const val RELOJ = "reloj"
 }
 
 private data class PandaTab(val route: String, val labelRes: Int, val icono: NavIcono)
@@ -268,11 +272,29 @@ fun PandaFitNavHost(navController: NavHostController = rememberNavController()) 
                     onOpenAssistant = { navController.navigate(PandaRoutes.AI) },
                     onOpenTraining = { navController.navigate(PandaRoutes.TRAINING) },
                     onOpenHealth = { navController.navigate(PandaRoutes.HEALTH) },
-                    onOpenLogros = { navController.navigate(PandaRoutes.LOGROS) }
+                    onOpenLogros = { navController.navigate(PandaRoutes.LOGROS) },
+                    onOpenExtras = { navController.navigate(PandaRoutes.EXTRAS) },
+                    onOpenComidas = { navController.navigate(PandaRoutes.COMIDAS) },
+                    onOpenReloj = { navController.navigate(PandaRoutes.RELOJ) }
                 )
             }
             composable(PandaRoutes.LOGROS) {
-                com.pandafit.app.ui.screens.LogrosScreen(onBack = { navController.popBackStack() })
+                com.pandafit.app.ui.screens.LogrosScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenRetosAmigos = { navController.navigate(PandaRoutes.RETOS_AMIGOS) }
+                )
+            }
+            composable(PandaRoutes.EXTRAS) {
+                com.pandafit.app.ui.screens.ExtrasScreen(onBack = { navController.popBackStack() })
+            }
+            composable(PandaRoutes.COMIDAS) {
+                com.pandafit.app.ui.screens.ComidasScreen(onBack = { navController.popBackStack() })
+            }
+            composable(PandaRoutes.RETOS_AMIGOS) {
+                com.pandafit.app.ui.screens.RetosAmigosScreen(onBack = { navController.popBackStack() })
+            }
+            composable(PandaRoutes.RELOJ) {
+                com.pandafit.app.ui.screens.RelojScreen(onBack = { navController.popBackStack() })
             }
             composable(PandaRoutes.BIENVENIDA) {
                 com.pandafit.app.ui.screens.BienvenidaScreen(onFinished = {

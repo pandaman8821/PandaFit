@@ -192,6 +192,8 @@ fun HealthScreen(
                 }
                 // v26: sueno a fondo (fases, hora media de acostarse, regularidad).
                 item { SuenoSemanaCard() }
+                // 0.2.6: tendencias de oxigeno y presion (30 dias).
+                item { TendenciasCard() }
                 // El pulso en reposo solo se grafica si hay algun dia medido.
                 if (days.any { it.restingHeartRate > 0 }) {
                     item {

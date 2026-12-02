@@ -6,6 +6,8 @@
 //      se reanuda al volver a moverse (solo en actividades con GPS),
 //    * ENTRENADOR POR VOZ: frases para cada kilometro (tiempo, ritmo del
 //      kilometro y pulso) y, en actividades sin GPS, cada 5 minutos.
+//    * 0.2.6: ZONAS DE PULSO: zona actual y segundos en cada zona (solo con un
+//      pulso reciente del reloj; el K56 no lo manda de forma continua).
 // ============================================================================
 package com.pandafit.app.data
 
@@ -24,7 +26,11 @@ data class EntrenoEstado(
     val pausaAuto: Boolean = false,
     val pausaManual: Boolean = false,
     val ritmoUltimoKm: Int = 0,          // segundos por km del ultimo km completo
-    val recorrido: List<TrackPoint> = emptyList()
+    val recorrido: List<TrackPoint> = emptyList(),
+    /** 0.2.6: zona de pulso actual (1-5; 0 = sin pulso reciente). */
+    val zonaActual: Int = 0,
+    /** 0.2.6: segundos en cada zona (Z1..Z5). */
+    val zonasSeg: List<Int> = List(5) { 0 }
 ) {
     val pausado: Boolean get() = pausaAuto || pausaManual
 }
@@ -35,13 +41,19 @@ class MotorEntreno(
     private val autoPausa: Boolean,
     private val segundosQuieto: Int = 12,
     /** 0.1.7: idioma de la voz del entrenador. */
-    private val idioma: String = "es"
+    private val idioma: String = "es",
+    /** 0.2.6: pulso maximo (220 - edad) para las zonas. */
+    private val fcMax: Int = 190
 ) {
     var segundos = 0; private set
     var km = 0.0; private set
     var pausaAuto = false; private set
     var pausaManual = false
     val recorrido = mutableListOf<TrackPoint>()
+
+    /** 0.2.6: segundos en cada zona de pulso (Z1..Z5). */
+    val zonasSeg = IntArray(5)
+    var zonaActual = 0; private set
 
     private var ultimoBueno: TrackPoint? = null
     private var ultimoMovimientoMs = 0L
@@ -75,9 +87,10 @@ class MotorEntreno(
 
     /**
      * Avanza un segundo. Devuelve los avisos que el entrenador debe decir
-     * (vacio casi siempre).
+     * (vacio casi siempre). [pulsoReciente] = el pulso se midio hace poco
+     * (si no, no cuenta para las zonas).
      */
-    fun tic(ahoraMs: Long, pulso: Int): List<String> {
+    fun tic(ahoraMs: Long, pulso: Int, pulsoReciente: Boolean = pulso > 0): List<String> {
         val avisos = mutableListOf<String>()
         if (usaGps && autoPausa && !pausaManual && ultimoMovimientoMs > 0) {
             val quieto = (ahoraMs - ultimoMovimientoMs) / 1000 >= segundosQuieto
@@ -86,6 +99,9 @@ class MotorEntreno(
         }
         if (pausaManual || pausaAuto) return avisos
         segundos++
+        // 0.2.6: tiempo en cada zona de pulso.
+        zonaActual = if (pulsoReciente) ZonasPulso.zona(pulso, fcMax) else 0
+        if (zonaActual in 1..5) zonasSeg[zonaActual - 1]++
         if (usaGps) {
             val kmEnteros = km.toInt()
             if (kmEnteros > kmAnunciados) {
@@ -113,7 +129,8 @@ class MotorEntreno(
 
     fun estado() = EntrenoEstado(
         tipo = tipo, segundos = segundos, km = km, pausaAuto = pausaAuto,
-        pausaManual = pausaManual, ritmoUltimoKm = ritmoUltimoKm, recorrido = recorrido.toList()
+        pausaManual = pausaManual, ritmoUltimoKm = ritmoUltimoKm, recorrido = recorrido.toList(),
+        zonaActual = zonaActual, zonasSeg = zonasSeg.toList()
     )
 
     /** Recupera un entreno tras un cierre del proceso. */

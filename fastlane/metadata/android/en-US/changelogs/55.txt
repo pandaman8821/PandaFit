@@ -1,0 +1,4 @@
+* Daily recovery score (0-100): combines last night's sleep, resting heart rate and yesterday's effort. The AI and the plan adapt to it.
+* Challenges with friends, no servers: create a challenge, send it as a code over WhatsApp and share your progress.
+* Offline map: areas you've already seen are kept for 30 days and work without internet; option to use no data.
+* Full version: log meals with a photo and the AI estimates the calories (Gemini, OpenAI or Claude).

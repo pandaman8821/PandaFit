@@ -64,8 +64,9 @@ class Logros(context: Context) {
         prefs.edit().putBoolean("inicializado", true).apply()
         if (primeraVez) return
         nuevas.mapNotNull { id -> MEDALLAS.firstOrNull { it.id == id } }.take(2).forEachIndexed { i, m ->
-            val (t, d) = TEXTOS[m.id] ?: return@forEachIndexed
-            AvisosActividad.notificar(app, 5200 + i, app.getString(com.pandafit.app.R.string.medal_new, app.getString(t)), app.getString(d))
+            val titulo = TEXTOS[m.id]?.let { app.getString(it.first) } ?: m.titulo
+            val detalle = TEXTOS[m.id]?.let { app.getString(it.second) } ?: m.detalle
+            AvisosActividad.notificar(app, 5200 + i, app.getString(com.pandafit.app.R.string.medal_new, titulo), detalle)
         }
     }
 
@@ -129,8 +130,28 @@ class Logros(context: Context) {
             Medalla("km_10", "Primer 10K", "Una sesión de 10 km o más.", TipoMedalla.DISTANCIA),
             Medalla("km_21", "Media maratón", "Una sesión de 21 km o más.", TipoMedalla.DISTANCIA),
             Medalla("agua", "Bien hidratado", "Cumpliste tu meta de agua del día.", TipoMedalla.AGUA),
-            Medalla("sueno", "Descanso completo", "Una noche durmiendo tu meta de horas.", TipoMedalla.SUENO)
+            Medalla("sueno", "Descanso completo", "Una noche durmiendo tu meta de horas.", TipoMedalla.SUENO),
+            // 0.2.4: medallas nuevas (textos con Idioma.tr, sin recursos).
+            Medalla("racha_14", t("Racha de 14", "14-day streak", "Sequência de 14", "Série de 14", "Serie di 14", "14er-Serie"),
+                t("14 días seguidos cumpliendo la meta.", "14 days in a row reaching your goal.", "14 dias seguidos cumprindo a meta.", "14 jours d'affilée à atteindre l'objectif.", "14 giorni di fila raggiungendo l'obiettivo.", "14 Tage am Stück das Ziel erreicht."), TipoMedalla.RACHA),
+            Medalla("racha_60", t("Racha de 60", "60-day streak", "Sequência de 60", "Série de 60", "Serie di 60", "60er-Serie"),
+                t("60 días seguidos cumpliendo la meta.", "60 days in a row reaching your goal.", "60 dias seguidos cumprindo a meta.", "60 jours d'affilée à atteindre l'objectif.", "60 giorni di fila raggiungendo l'obiettivo.", "60 Tage am Stück das Ziel erreicht."), TipoMedalla.RACHA),
+            Medalla("racha_100", t("Racha de 100", "100-day streak", "Sequência de 100", "Série de 100", "Serie di 100", "100er-Serie"),
+                t("100 días seguidos. ¡Imparable!", "100 days in a row. Unstoppable!", "100 dias seguidos. Imparável!", "100 jours d'affilée. Inarrêtable !", "100 giorni di fila. Inarrestabile!", "100 Tage am Stück. Unaufhaltsam!"), TipoMedalla.RACHA),
+            Medalla("pasos_25k", t("25.000 pasos", "25,000 steps", "25.000 passos", "25 000 pas", "25.000 passi", "25.000 Schritte"),
+                t("Un día con 25.000 pasos o más.", "A day with 25,000 steps or more.", "Um dia com 25.000 passos ou mais.", "Une journée à 25 000 pas ou plus.", "Un giorno con 25.000 passi o più.", "Ein Tag mit 25.000 Schritten oder mehr."), TipoMedalla.PASOS),
+            Medalla("entreno_25", t("25 entrenos", "25 workouts", "25 treinos", "25 séances", "25 allenamenti", "25 Trainings"),
+                t("Ya llevas 25 entrenamientos.", "You've logged 25 workouts.", "Você já tem 25 treinos.", "Déjà 25 séances.", "Hai già 25 allenamenti.", "Schon 25 Trainings."), TipoMedalla.ENTRENO),
+            Medalla("entreno_50", t("50 entrenos", "50 workouts", "50 treinos", "50 séances", "50 allenamenti", "50 Trainings"),
+                t("Ya llevas 50 entrenamientos.", "You've logged 50 workouts.", "Você já tem 50 treinos.", "Déjà 50 séances.", "Hai già 50 allenamenti.", "Schon 50 Trainings."), TipoMedalla.ENTRENO),
+            Medalla("agua_7", t("Semana hidratada", "Hydrated week", "Semana hidratada", "Semaine hydratée", "Settimana idratata", "Gut getrunkene Woche"),
+                t("7 días seguidos con tu meta de agua.", "7 days in a row hitting your water goal.", "7 dias seguidos com a meta de água.", "7 jours d'affilée avec l'objectif d'eau.", "7 giorni di fila con l'obiettivo d'acqua.", "7 Tage am Stück das Wasserziel erreicht."), TipoMedalla.AGUA),
+            Medalla("sueno_7", t("Semana descansada", "Rested week", "Semana descansada", "Semaine reposée", "Settimana riposata", "Erholte Woche"),
+                t("7 noches seguidas durmiendo tu meta.", "7 nights in a row sleeping your goal.", "7 noites seguidas dormindo a meta.", "7 nuits d'affilée à dormir l'objectif.", "7 notti di fila dormendo l'obiettivo.", "7 Nächte am Stück das Schlafziel erreicht."), TipoMedalla.SUENO)
         )
+
+        private fun t(es: String, en: String, pt: String, fr: String, it: String, de: String) =
+            com.pandafit.app.ai.Idioma.tr(es, en, pt, fr, it, de)
 
         /** Ids de las medallas que cumplen los datos. Funcion pura. */
         fun evaluar(dias: List<ResumenDia>, sesiones: List<WorkoutSession>, metaAgua: Int, metaSueno: Float): Set<String> {
@@ -153,7 +174,28 @@ class Logros(context: Context) {
             if (maxKm >= 21.0975) r += "km_21"
             if (metaAgua > 0 && dias.any { it.vasosAgua >= metaAgua }) r += "agua"
             if (dias.any { (it.sueno?.dormidoMin ?: 0) >= metaSueno * 60 }) r += "sueno"
+            // 0.2.4
+            if (mejor >= 14) r += "racha_14"
+            if (mejor >= 60) r += "racha_60"
+            if (mejor >= 100) r += "racha_100"
+            if (reales.any { it.pasos >= 25_000 }) r += "pasos_25k"
+            if (sesiones.size >= 25) r += "entreno_25"
+            if (sesiones.size >= 50) r += "entreno_50"
+            if (metaAgua > 0 && rachaDe(dias) { it.vasosAgua >= metaAgua } >= 7) r += "agua_7"
+            if (rachaDe(dias) { (it.sueno?.dormidoMin ?: 0) >= metaSueno * 60 } >= 7) r += "sueno_7"
             return r
+        }
+
+        /** Mayor numero de dias seguidos que cumplen [pred]. */
+        fun rachaDe(dias: List<ResumenDia>, pred: (ResumenDia) -> Boolean): Int {
+            val ok = dias.filter(pred).mapNotNull { runCatching { LocalDate.parse(it.fecha) }.getOrNull() }.toSortedSet()
+            var mejor = 0; var actual = 0; var previo: LocalDate? = null
+            for (f in ok) {
+                actual = if (previo != null && previo.plusDays(1) == f) actual + 1 else 1
+                mejor = maxOf(mejor, actual)
+                previo = f
+            }
+            return mejor
         }
 
         /** Mayor numero de dias SEGUIDOS (fechas consecutivas) con la meta cumplida. */

@@ -59,6 +59,23 @@ class PandaFitApplication : Application() {
     lateinit var logros: com.pandafit.app.data.Logros
         private set
 
+    /** 0.2.4: peso y medidas. */
+    lateinit var peso: com.pandafit.app.data.Peso
+        private set
+
+    /** 0.2.5: comidas apuntadas (la pantalla con foto + IA solo esta en la version completa). */
+    lateinit var comidas: com.pandafit.app.data.Comidas
+        private set
+
+    /** 0.2.5: retos con amigos por codigo (sin servidor). */
+    lateinit var retosAmigos: com.pandafit.app.data.RetosAmigos
+        private set
+
+    /** 0.2.5: recuperacion de hoy (null si faltan sueno y pulso). */
+    fun recuperacionHoy(): com.pandafit.app.data.ResultadoRecuperacion? = runCatching {
+        com.pandafit.app.data.Recuperacion.deHoy(archivo.dias.value, workoutHistory.sesiones.value, preferences.sleepGoalHours)
+    }.getOrNull()
+
     /**
      * v26: apunta en el archivo el resumen de HOY con lo medido (pulsera o
      * telefono). Lo llama el servicio cada minuto y la app al abrirse.
@@ -148,6 +165,29 @@ class PandaFitApplication : Application() {
                         "profundo ${a.profundoPct}%, ${a.nochesMeta} de ${a.noches.size} noches en su meta."
                 )
             }
+            // 0.2.5: recuperacion de hoy, comidas apuntadas y retos con amigos.
+            recuperacionHoy()?.let { appendLine(com.pandafit.app.data.Recuperacion.textoIa(it)) }
+            val hoyTxt = java.time.LocalDate.now().toString()
+            val comidasHoy = com.pandafit.app.data.Comidas.deDia(comidas.entradas.value, hoyTxt)
+            if (comidasHoy.isNotEmpty()) {
+                appendLine(
+                    "Comidas apuntadas hoy (estimaciones): ${comidasHoy.sumOf { it.kcal }} kcal en ${comidasHoy.size} comidas."
+                )
+            }
+            retosAmigos.retos.value.filterNot { com.pandafit.app.data.RetosAmigos.terminado(it.reto) }.take(3).forEach { g ->
+                val propio = com.pandafit.app.data.RetosAmigos.valor(g.reto, archivo.dias.value, workoutHistory.sesiones.value)
+                val puesto = g.amigos.count { it.valor > propio } + 1
+                val unidad = when (g.reto.tipo) {
+                    com.pandafit.app.data.TipoRetoAmigos.PASOS -> "pasos"
+                    com.pandafit.app.data.TipoRetoAmigos.KM -> "km"
+                    com.pandafit.app.data.TipoRetoAmigos.ENTRENOS -> "entrenos"
+                    com.pandafit.app.data.TipoRetoAmigos.DIAS_META -> "días con la meta"
+                }
+                appendLine(
+                    "Reto con amigos: lleva $propio de ${g.reto.objetivo} $unidad (hasta el ${g.reto.fin}), " +
+                        "va ${puesto}º de ${g.amigos.size + 1}."
+                )
+            }
             val retos = logros.retosSemana(this@PandaFitApplication)
             if (retos.isNotEmpty()) {
                 appendLine("Retos de esta semana: " + retos.joinToString("; ") { "${it.titulo} ${it.progreso}/${it.objetivo} ${it.unidad}" })
@@ -182,6 +222,21 @@ class PandaFitApplication : Application() {
         workoutHistory = com.pandafit.app.data.WorkoutHistory(this)
         archivo = com.pandafit.app.data.ArchivoDiario(this)
         logros = com.pandafit.app.data.Logros(this)
+        peso = com.pandafit.app.data.Peso(this)
+        comidas = com.pandafit.app.data.Comidas(this)
+        retosAmigos = com.pandafit.app.data.RetosAmigos(this)
+        // 0.2.6: lo que llegue al pedir el historial A MANO (funcion en prueba) va al archivo.
+        bleManager.alRecibirHistorial = { diasAtras, pasos, sueno ->
+            val fecha = java.time.LocalDate.now().minusDays(diasAtras.toLong()).toString()
+            archivo.actualizar(fecha) { d ->
+                d.copy(
+                    pasos = if (pasos != null && pasos > d.pasos) pasos else d.pasos,
+                    sueno = sueno?.let {
+                        com.pandafit.app.data.SuenoDia(it.profundoMin, it.ligeroMin, it.despiertoMin, it.dormirMin, it.despertarMin)
+                    } ?: d.sueno
+                )
+            }
+        }
         // La IA recibe tambien las mediciones detalladas de hoy (anonimas).
         com.pandafit.app.ai.PromptBuilder.extrasProvider = {
             com.pandafit.app.ai.ContextoDetallado.resumen(
@@ -205,6 +260,8 @@ class PandaFitApplication : Application() {
 
         initializeFirebaseQuietly()
         appScope.launch { archivarHoy() }
+        // 0.2.4: copia de seguridad automatica semanal (en la carpeta de la app).
+        appScope.launch { runCatching { com.pandafit.app.data.CopiaAutomatica.siToca(this@PandaFitApplication) } }
 
         // Arranca el servicio en segundo plano (banda + GPS + nube).
         runCatching { PandaFitBackgroundService.start(this) }

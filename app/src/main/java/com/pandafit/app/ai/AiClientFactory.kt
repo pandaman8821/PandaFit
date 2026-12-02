@@ -237,6 +237,16 @@ class GeminiAiClient(
                     add(kotlinx.serialization.json.buildJsonObject {
                         put("role", if (turn.fromUser) "user" else "model")
                         put("parts", kotlinx.serialization.json.buildJsonArray {
+                            // 0.2.5: foto adjunta al ultimo mensaje del usuario (comidas).
+                            val img = request.imagen
+                            if (img != null && turn.fromUser && turn === request.turns.last()) {
+                                add(kotlinx.serialization.json.buildJsonObject {
+                                    put("inline_data", kotlinx.serialization.json.buildJsonObject {
+                                        put("mime_type", img.mime)
+                                        put("data", img.base64)
+                                    })
+                                })
+                            }
                             add(kotlinx.serialization.json.buildJsonObject { put("text", turn.text) })
                         })
                     })

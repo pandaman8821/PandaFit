@@ -200,6 +200,11 @@ fun TrainingScreen(
                             )
                             DatoVivo("$kcal", "kcal", tokens.steps, Modifier.weight(1f))
                         }
+                        // 0.2.6: zona de pulso actual y tiempo en cada zona.
+                        if (running) {
+                            Spacer(Modifier.height(12.dp))
+                            ZonasEnVivo(vivo?.zonaActual ?: 0, vivo?.zonasSeg ?: List(5) { 0 })
+                        }
                         Spacer(Modifier.height(16.dp))
                         if (!running) {
                             // v26: opciones del entrenador antes de empezar.

@@ -1,0 +1,5 @@
+* New small 2x1 widget: today's steps, goal bar and a "+1 glass" button.
+* Weight and measurements: log your weight (and, optionally, your waist) each day and see the chart.
+* Export your days and workouts to CSV, to open them in Excel or any spreadsheet.
+* Automatic backup every 7 days (the last 4 are kept), with options to share or restore it.
+* New medals: 14, 60 and 100-day streaks, 25,000 steps, 25 and 50 workouts, and more.
