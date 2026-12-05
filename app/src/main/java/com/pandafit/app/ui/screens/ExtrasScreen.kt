@@ -405,6 +405,9 @@ fun ExtrasScreen(onBack: () -> Unit) {
                 }
             }
 
+            // ------------------------------------------------------------ 0.2.8: REGISTRO DE ERRORES
+            item { RegistroErroresCard() }
+
             // ------------------------------------------------------------ COPIAS
             item {
                 PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, glow = 0f, padding = 16.dp) {
@@ -686,6 +689,68 @@ fun ExtrasHomeCard(onOpen: () -> Unit) {
                 )
             }
             Text(stringResource(R.string.action_see), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = lima)
+        }
+    }
+}
+
+/**
+ * 0.2.8: registro de errores local. Nada sale solo del telefono: el usuario
+ * lo copia y lo pega donde quiera (por ejemplo, para que se lo revisen).
+ */
+@Composable
+private fun RegistroErroresCard() {
+    val ctx = LocalContext.current
+    val lima = MaterialTheme.colorScheme.primary
+    var texto by remember { mutableStateOf(com.pandafit.app.data.RegistroErrores.leer(ctx)) }
+    var aviso by remember { mutableStateOf<String?>(null) }
+    val n = com.pandafit.app.data.RegistroErrores.cuantos(texto)
+    PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, glow = 0f, padding = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ExtrasTitulo(
+                Idioma.tr("Registro de errores", "Error log", "Registro de erros", "Journal des erreurs", "Registro errori", "Fehlerprotokoll"),
+                Idioma.tr(
+                    "Si la app se cierra o algo falla, queda apuntado aquí. No se envía a nadie: cópialo y pásalo tú.",
+                    "If the app closes or something fails, it's noted here. It's never sent: copy it and share it yourself.",
+                    "Se o app fechar ou algo falhar, fica anotado aqui. Não é enviado: copie e envie você.",
+                    "Si l'app se ferme ou si quelque chose échoue, c'est noté ici. Rien n'est envoyé : copie-le toi-même.",
+                    "Se l'app si chiude o qualcosa non va, resta annotato qui. Non viene inviato: copialo tu.",
+                    "Wenn die App abstürzt oder etwas schiefgeht, steht es hier. Nichts wird gesendet: kopiere es selbst."
+                )
+            )
+            Text(
+                if (n == 0) Idioma.tr("Sin errores guardados.", "No errors saved.", "Nenhum erro salvo.", "Aucune erreur enregistrée.", "Nessun errore salvato.", "Keine Fehler gespeichert.")
+                else "$n " + Idioma.tr("errores guardados", "errors saved", "erros salvos", "erreurs enregistrées", "errori salvati", "Fehler gespeichert"),
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
+            )
+            if (n > 0) {
+                Text(
+                    texto.trim().lines().takeLast(4).joinToString("\n"),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PandaGlassPill(
+                        text = Idioma.tr("Copiar", "Copy", "Copiar", "Copier", "Copia", "Kopieren"),
+                        onClick = {
+                            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("Panda Fit", texto))
+                            aviso = Idioma.tr("Copiado. Pégalo en el chat.", "Copied. Paste it in the chat.", "Copiado. Cole no chat.", "Copié. Colle-le dans le chat.", "Copiato. Incollalo nella chat.", "Kopiert. Füge es im Chat ein.")
+                        },
+                        modifier = Modifier.weight(1f),
+                        selected = true,
+                        accent = lima
+                    )
+                    PandaGlassPill(
+                        text = Idioma.tr("Borrar", "Clear", "Apagar", "Effacer", "Cancella", "Löschen"),
+                        onClick = {
+                            com.pandafit.app.data.RegistroErrores.borrar(ctx)
+                            texto = ""
+                            aviso = null
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            aviso?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }

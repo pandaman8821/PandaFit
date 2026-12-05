@@ -1,0 +1,4 @@
+* Balance del día: lo que comiste menos lo que gastaste hasta ahora (basal + pasos + entrenos).
+* La IA ve tus comidas de hoy (platos, momento, macros, meta y balance) y la media de la semana.
+* Recordatorios de comida (desayuno, almuerzo y cena) solo si aún no la apuntaste. Se apagan en Comidas.
+* Registro de errores en Extras: si algo falla queda apuntado en el teléfono y lo puedes copiar.

@@ -1,0 +1,2 @@
+* Comidas: escanea el código de barras de un producto y se rellenan solos el nombre, las kcal y los macros (datos de Open Food Facts, licencia ODbL). Eliges los gramos o la porción.
+* Health Connect: además de pasos, pulso, sueño y entrenos, ahora se envían tus comidas y tu peso (permisos opcionales).

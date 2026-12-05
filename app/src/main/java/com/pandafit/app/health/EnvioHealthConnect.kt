@@ -19,13 +19,17 @@ import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.MealType
+import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Length
+import androidx.health.connect.client.units.Mass
 import com.pandafit.app.PandaFitApplication
 import com.pandafit.app.ble.BleProtocol
 import java.time.Instant
@@ -45,6 +49,23 @@ object EnvioHealthConnect {
         HealthPermission.getWritePermission(DistanceRecord::class),
         HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class)
     )
+
+    /**
+     * 0.2.9: comidas y peso. Se piden junto con los anteriores pero son
+     * OPCIONALES: si el usuario no los concede, lo demas se sigue enviando.
+     */
+    val permisosExtra: Set<String> = setOf(
+        HealthPermission.getWritePermission(NutritionRecord::class),
+        HealthPermission.getWritePermission(WeightRecord::class)
+    )
+
+    /** Tipo de comida de Panda Fit -> tipo de Health Connect. */
+    fun tipoHc(t: com.pandafit.app.data.TipoComida): Int = when (t) {
+        com.pandafit.app.data.TipoComida.DESAYUNO -> MealType.MEAL_TYPE_BREAKFAST
+        com.pandafit.app.data.TipoComida.ALMUERZO -> MealType.MEAL_TYPE_LUNCH
+        com.pandafit.app.data.TipoComida.MERIENDA -> MealType.MEAL_TYPE_SNACK
+        com.pandafit.app.data.TipoComida.CENA -> MealType.MEAL_TYPE_DINNER
+    }
 
     private val reloj = Device(type = Device.TYPE_WATCH)
     private val telefono = Device(type = Device.TYPE_PHONE)
@@ -126,6 +147,39 @@ object EnvioHealthConnect {
                 energy = Energy.kilocalories(w.caloriesKcal.toDouble()),
                 metadata = meta("pandafit-kcal-${w.id}", 1, telefono)
             )
+        }
+
+        // ---- 0.2.9: comidas de los ultimos 2 dias y peso de los ultimos 30 registros
+        if (concedidos.containsAll(permisosExtra)) {
+            val desde = hoy.minusDays(1).toString()
+            app.comidas.entradas.value.filter { it.fecha >= desde }.forEach { m ->
+                val ini = runCatching {
+                    LocalDate.parse(m.fecha).atTime(java.time.LocalTime.parse(m.hora)).atZone(zona).toInstant()
+                }.getOrNull() ?: return@forEach
+                val fin = ini.plusSeconds(60)
+                registros += NutritionRecord(
+                    startTime = ini, startZoneOffset = zona.rules.getOffset(ini),
+                    endTime = fin, endZoneOffset = zona.rules.getOffset(fin),
+                    metadata = Metadata.manualEntry(clientRecordId = "pandafit-comida-${m.id}", clientRecordVersion = 1, device = telefono),
+                    energy = Energy.kilocalories(m.kcal.toDouble()),
+                    protein = m.proteinasG?.let { Mass.grams(it.toDouble()) },
+                    totalCarbohydrate = m.carbohidratosG?.let { Mass.grams(it.toDouble()) },
+                    totalFat = m.grasasG?.let { Mass.grams(it.toDouble()) },
+                    name = m.plato,
+                    mealType = tipoHc(m.tipoReal())
+                )
+            }
+            val version = System.currentTimeMillis()
+            app.peso.entradas.value.takeLast(30).forEach { p ->
+                val t = runCatching { LocalDate.parse(p.fecha).atTime(12, 0).atZone(zona).toInstant() }.getOrNull() ?: return@forEach
+                if (t.isAfter(ahora)) return@forEach
+                registros += WeightRecord(
+                    time = t, zoneOffset = zona.rules.getOffset(t),
+                    weight = Mass.kilograms(p.kg),
+                    // Version siempre nueva: si corriges el peso de un dia, Health Connect lo actualiza.
+                    metadata = Metadata.manualEntry(clientRecordId = "pandafit-peso-${p.fecha}", clientRecordVersion = version, device = telefono)
+                )
+            }
         }
 
         if (registros.isEmpty()) return 0

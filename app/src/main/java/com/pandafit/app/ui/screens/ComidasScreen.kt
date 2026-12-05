@@ -125,6 +125,10 @@ fun ComidasScreen(onBack: () -> Unit) {
     var kcalTexto by remember { mutableStateOf("") }
     var tipo by remember { mutableStateOf(TipoComida.porHora(LocalDateTime.now().hour)) }
     var borrarId by remember { mutableStateOf<Long?>(null) }
+    var producto by remember { mutableStateOf<com.pandafit.app.data.ProductoOFF?>(null) }
+    var gramosTexto by remember { mutableStateOf("") }
+    var buscandoCodigo by remember { mutableStateOf(false) }
+    var recordatorios by remember { mutableStateOf(com.pandafit.app.data.RecordatoriosComida.activos(ctx)) }
 
     val fotoArchivo = remember { File(File(ctx.cacheDir, "compartir").apply { mkdirs() }, "comida.jpg") }
     val fotoUri = remember { FileProvider.getUriForFile(ctx, "${ctx.packageName}.compartir", fotoArchivo) }
@@ -146,6 +150,7 @@ fun ComidasScreen(onBack: () -> Unit) {
                     platoTexto = e.plato
                     kcalTexto = e.kcal.toString()
                 }.onFailure {
+                    com.pandafit.app.data.RegistroErrores.anotar(ctx, "Comidas: estimar foto", it)
                     aviso = it.message ?: Idioma.tr(
                         "No se pudo estimar la comida.", "Couldn't estimate the meal.", "Não foi possível estimar a refeição.",
                         "Impossible d'estimer le repas.", "Impossibile stimare il pasto.", "Mahlzeit konnte nicht geschätzt werden."
@@ -155,9 +160,114 @@ fun ComidasScreen(onBack: () -> Unit) {
         }
     }
     val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) analizar(fotoUri) }
+    // 0.2.9: el escaner de codigos declara el permiso de CAMARA y, desde entonces,
+    // Android exige tenerlo concedido tambien para la foto con la app de camara.
+    val sinCamara = Idioma.tr(
+        "No hay una app de cámara disponible.", "No camera app available.", "Nenhum app de câmera disponível.",
+        "Aucune app d'appareil photo disponible.", "Nessuna app fotocamera disponibile.", "Keine Kamera-App verfügbar."
+    )
+    val permisoCamara = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) runCatching { camara.launch(fotoUri) }.onFailure { aviso = sinCamara }
+        else aviso = Idioma.tr(
+            "Sin permiso de cámara no se puede hacer la foto.", "Without camera permission the photo can't be taken.",
+            "Sem permissão de câmera não dá para tirar a foto.", "Sans l'autorisation caméra, impossible de prendre la photo.",
+            "Senza il permesso della fotocamera non si può scattare.", "Ohne Kamera-Berechtigung geht kein Foto."
+        )
+    }
+    val hacerFoto: () -> Unit = {
+        if (!analizando) {
+            val concedido = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.CAMERA) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (concedido) runCatching { camara.launch(fotoUri) }.onFailure { aviso = sinCamara }
+            else permisoCamara.launch(android.Manifest.permission.CAMERA)
+        }
+    }
+
+    // 0.2.9: codigo de barras -> Open Food Facts.
+    val aplicarGramos: (String) -> Unit = { t ->
+        gramosTexto = t.filter { it.isDigit() || it == '.' || it == ',' }.take(6)
+        producto?.paraGramos(gramosTexto.replace(',', '.').toDoubleOrNull() ?: 0.0)?.let { e ->
+            estimacion = e
+            platoTexto = e.plato
+            kcalTexto = e.kcal.toString()
+        }
+    }
+    val buscarCodigo: (String) -> Unit = { codigo ->
+        if (!buscandoCodigo) {
+            buscandoCodigo = true
+            aviso = null
+            scope.launch {
+                val r = withContext(Dispatchers.IO) {
+                    runCatching { com.pandafit.app.data.OpenFoodFacts.buscar(codigo, com.pandafit.app.BuildConfig.VERSION_NAME) }
+                }
+                buscandoCodigo = false
+                r.onSuccess { res ->
+                    when (res) {
+                        is com.pandafit.app.data.ResultadoOFF.Encontrado -> {
+                            producto = res.producto
+                            platoTexto = res.producto.nombre.take(80)
+                            if (res.producto.kcalPor100() == null) {
+                                estimacion = null
+                                kcalTexto = ""
+                                aviso = Idioma.tr(
+                                    "Este producto no trae kcal: escríbelas a mano.", "This product has no kcal: type them in.",
+                                    "Este produto não tem kcal: escreva à mão.", "Ce produit n'a pas de kcal : saisis-les.",
+                                    "Questo prodotto non ha kcal: scrivile a mano.", "Dieses Produkt hat keine kcal: trag sie selbst ein."
+                                )
+                            } else {
+                                val g = res.producto.porcionG ?: 100.0
+                                aplicarGramos(if (g % 1.0 == 0.0) g.toInt().toString() else g.toString())
+                            }
+                        }
+                        com.pandafit.app.data.ResultadoOFF.NoEncontrado -> aviso = Idioma.tr(
+                            "Ese código no está en Open Food Facts. Apúntalo a mano.", "That code isn't in Open Food Facts. Log it by hand.",
+                            "Esse código não está no Open Food Facts. Anote à mão.", "Ce code n'est pas dans Open Food Facts. Note-le à la main.",
+                            "Questo codice non è in Open Food Facts. Annotalo a mano.", "Dieser Code ist nicht in Open Food Facts. Trag es von Hand ein."
+                        )
+                    }
+                }.onFailure {
+                    com.pandafit.app.data.RegistroErrores.anotar(ctx, "Comidas: Open Food Facts $codigo", it)
+                    aviso = Idioma.tr(
+                        "No se pudo consultar el producto. Revisa la conexión.", "Couldn't look up the product. Check your connection.",
+                        "Não foi possível consultar o produto. Verifique a conexão.", "Impossible de chercher le produit. Vérifie la connexion.",
+                        "Impossibile cercare il prodotto. Controlla la connessione.", "Produkt konnte nicht abgerufen werden. Prüfe die Verbindung."
+                    )
+                }
+            }
+        }
+    }
+    val escaner = rememberLauncherForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { r ->
+        val c = r.contents?.trim()
+        when {
+            c == null -> Unit
+            com.pandafit.app.data.OpenFoodFacts.codigoValido(c) -> buscarCodigo(c)
+            else -> aviso = Idioma.tr(
+                "Eso no parece el código de un producto.", "That doesn't look like a product code.", "Isso não parece um código de produto.",
+                "Ça ne ressemble pas à un code produit.", "Non sembra il codice di un prodotto.", "Das sieht nicht nach einem Produktcode aus."
+            )
+        }
+    }
+    val escanear: () -> Unit = {
+        if (!buscandoCodigo) runCatching {
+            escaner.launch(
+                com.journeyapps.barcodescanner.ScanOptions()
+                    .setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.PRODUCT_CODE_TYPES)
+                    .setPrompt(
+                        Idioma.tr(
+                            "Apunta al código de barras del envase", "Point at the barcode on the package", "Aponte para o código de barras da embalagem",
+                            "Vise le code-barres de l'emballage", "Inquadra il codice a barre della confezione", "Richte die Kamera auf den Barcode"
+                        )
+                    )
+                    .setBeepEnabled(false)
+                    .setOrientationLocked(false)
+            )
+        }.onFailure { aviso = sinCamara }
+    }
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) analizar(uri) }
 
     val limpiar: () -> Unit = {
+        producto = null
+        gramosTexto = ""
         estimacion = null
         platoTexto = ""
         kcalTexto = ""
@@ -234,6 +344,7 @@ fun ComidasScreen(onBack: () -> Unit) {
                     comidas = deHoy.size,
                     macros = macros,
                     nf = nf,
+                    balance = app.balanceHoy(),
                     onMeta = { app.comidas.fijarMeta(it) }
                 )
             }
@@ -259,14 +370,7 @@ fun ComidasScreen(onBack: () -> Unit) {
                                 BotonTarjeta(
                                     Idioma.tr("Hacer foto", "Take photo", "Tirar foto", "Prendre une photo", "Scatta foto", "Foto machen"),
                                     PandaGlyph.COMIDA, lima,
-                                    onClick = {
-                                        if (!analizando) runCatching { camara.launch(fotoUri) }.onFailure {
-                                            aviso = Idioma.tr(
-                                                "No hay una app de cámara disponible.", "No camera app available.", "Nenhum app de câmera disponível.",
-                                                "Aucune app d'appareil photo disponible.", "Nessuna app fotocamera disponibile.", "Keine Kamera-App verfügbar."
-                                            )
-                                        }
-                                    },
+                                    onClick = hacerFoto,
                                     modifier = Modifier.weight(1f)
                                 )
                                 PandaGlassPill(
@@ -296,7 +400,6 @@ fun ComidasScreen(onBack: () -> Unit) {
                                 )
                                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = lima)
                             }
-                            SeparadorTexto(Idioma.tr("o a mano", "or by hand", "ou à mão", "ou à la main", "o a mano", "oder von Hand"))
                         } else if (proveedor == null) {
                             Text(
                                 Idioma.tr(
@@ -310,6 +413,23 @@ fun ComidasScreen(onBack: () -> Unit) {
                                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+
+                        // 0.2.9: codigo de barras (no necesita IA).
+                        if (estimacion == null && producto == null) {
+                            PandaGlassPill(
+                                text = if (buscandoCodigo) {
+                                    Idioma.tr("Buscando el producto…", "Looking up the product…", "Procurando o produto…", "Recherche du produit…", "Cerco il prodotto…", "Produkt wird gesucht…")
+                                } else {
+                                    Idioma.tr("Escanear código de barras", "Scan a barcode", "Escanear código de barras", "Scanner un code-barres", "Scansiona codice a barre", "Barcode scannen")
+                                },
+                                onClick = escanear,
+                                modifier = Modifier.fillMaxWidth().height(46.dp),
+                                accent = ambar
+                            )
+                            if (buscandoCodigo) LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ambar)
+                            SeparadorTexto(Idioma.tr("o a mano", "or by hand", "ou à mão", "ou à la main", "o a mano", "oder von Hand"))
+                        }
+                        producto?.let { pr -> PanelProducto(pr, gramosTexto, nf, aplicarGramos) }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             PandaGlassTextField(
@@ -377,6 +497,7 @@ fun ComidasScreen(onBack: () -> Unit) {
                                 PandaGlassPill(
                                     text = c.plato.take(22) + " · " + nf.format(c.kcal),
                                     onClick = {
+                                        producto = null
                                         platoTexto = c.plato
                                         kcalTexto = c.kcal.toString()
                                         estimacion = EstimacionComida(c.plato, c.kcal, c.proteinasG, c.carbohidratosG, c.grasasG)
@@ -455,6 +576,42 @@ fun ComidasScreen(onBack: () -> Unit) {
                 }
             }
 
+            // ------------------------------------------------------------ RECORDATORIOS
+            item {
+                PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, glow = 0f, padding = 16.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                Idioma.tr("Recordatorios de comida", "Meal reminders", "Lembretes de refeição", "Rappels de repas", "Promemoria pasti", "Essens-Erinnerungen"),
+                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                Idioma.tr(
+                                    "Solo si no apuntaste: desayuno 9:30, almuerzo 14:00, cena 20:30.",
+                                    "Only if you haven't logged it: breakfast 9:30, lunch 14:00, dinner 20:30.",
+                                    "Só se você não anotou: café 9:30, almoço 14:00, jantar 20:30.",
+                                    "Seulement si tu n'as rien noté : petit-déj 9:30, déjeuner 14:00, dîner 20:30.",
+                                    "Solo se non hai annotato: colazione 9:30, pranzo 14:00, cena 20:30.",
+                                    "Nur wenn nichts eingetragen ist: Frühstück 9:30, Mittag 14:00, Abend 20:30."
+                                ),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        androidx.compose.material3.Switch(
+                            checked = recordatorios,
+                            onCheckedChange = {
+                                recordatorios = it
+                                com.pandafit.app.data.RecordatoriosComida.setActivos(ctx, it)
+                            },
+                            colors = androidx.compose.material3.SwitchDefaults.colors(
+                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                checkedTrackColor = lima
+                            )
+                        )
+                    }
+                }
+            }
+
             item {
                 Text(
                     Idioma.tr(
@@ -498,6 +655,7 @@ private fun ResumenKcal(
     comidas: Int,
     macros: com.pandafit.app.data.MacrosDia,
     nf: NumberFormat,
+    balance: com.pandafit.app.data.Balance,
     onMeta: (Int) -> Unit
 ) {
     val ambar = PandaFitTheme.colors.calories
@@ -553,6 +711,8 @@ private fun ResumenKcal(
                     }
                 }
             }
+            // 0.2.8: balance del dia (comido - gastado hasta ahora).
+            FilaBalance(balance, nf)
             // Macros del dia.
             if (macros.conMacros > 0) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -574,6 +734,101 @@ private fun ResumenKcal(
                 )
             }
         }
+    }
+}
+
+/** 0.2.9: producto escaneado: kcal por 100 g, porcion y cuantos gramos apuntar. */
+@Composable
+private fun PanelProducto(pr: com.pandafit.app.data.ProductoOFF, gramos: String, nf: NumberFormat, onGramos: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val ambar = PandaFitTheme.colors.calories
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(ambar.copy(alpha = 0.10f)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(pr.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        pr.kcalPor100()?.let { k ->
+            Text(
+                nf.format(k.toInt()) + " kcal / 100 g" + (pr.porcionTexto?.let { " · " + Idioma.tr("porción", "serving", "porção", "portion", "porzione", "Portion") + ": " + it } ?: ""),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PandaGlassTextField(
+                    value = gramos,
+                    onValueChange = onGramos,
+                    modifier = Modifier.width(110.dp),
+                    placeholder = "g",
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Done
+                )
+                Text(Idioma.tr("gramos (o ml)", "grams (or ml)", "gramas (ou ml)", "grammes (ou ml)", "grammi (o ml)", "Gramm (oder ml)"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val opciones = listOfNotNull(pr.porcionG?.let { it to Idioma.tr("1 porción", "1 serving", "1 porção", "1 portion", "1 porzione", "1 Portion") }, 100.0 to "100 g", 50.0 to "50 g", 250.0 to "250 g")
+                items(opciones, key = { it.second }) { (g, t) ->
+                    PandaGlassPill(text = t, onClick = { onGramos(if (g % 1.0 == 0.0) g.toInt().toString() else g.toString()) }, accent = ambar)
+                }
+            }
+        }
+        Text(
+            Idioma.tr(
+                "Datos de Open Food Facts (licencia ODbL). Toca para abrir.", "Data from Open Food Facts (ODbL licence). Tap to open.",
+                "Dados do Open Food Facts (licença ODbL). Toque para abrir.", "Données Open Food Facts (licence ODbL). Touche pour ouvrir.",
+                "Dati di Open Food Facts (licenza ODbL). Tocca per aprire.", "Daten von Open Food Facts (ODbL-Lizenz). Tippen zum Öffnen."
+            ),
+            modifier = Modifier.clickable {
+                runCatching {
+                    ctx.startActivity(
+                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.pandafit.app.data.OpenFoodFacts.WEB + "/product/" + pr.codigo))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            },
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+/** 0.2.8: Comido - Gastado = Balance, con el desglose del gasto. */
+@Composable
+private fun FilaBalance(b: com.pandafit.app.data.Balance, nf: NumberFormat) {
+    val ambar = PandaFitTheme.colors.calories
+    val verde = MaterialTheme.colorScheme.primary
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CifraBalance(Idioma.tr("Comido", "Eaten", "Comido", "Mangé", "Mangiato", "Gegessen"), nf.format(b.comido), ambar, Modifier.weight(1f))
+            Text("−", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            CifraBalance(Idioma.tr("Gastado", "Burned", "Gasto", "Dépensé", "Consumato", "Verbraucht"), nf.format(b.gastado), verde, Modifier.weight(1f))
+            Text("=", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            CifraBalance(
+                Idioma.tr("Balance", "Balance", "Saldo", "Bilan", "Bilancio", "Bilanz"),
+                (if (b.balance > 0) "+" else "") + nf.format(b.balance),
+                MaterialTheme.colorScheme.onSurface, Modifier.weight(1f)
+            )
+        }
+        Text(
+            Idioma.tr(
+                "Gastado hasta ahora: basal {b} + actividad {a} kcal (estimado).",
+                "Burned so far: resting {b} + activity {a} kcal (estimate).",
+                "Gasto até agora: basal {b} + atividade {a} kcal (estimativa).",
+                "Dépensé jusqu'ici : métabolisme {b} + activité {a} kcal (estimation).",
+                "Consumato finora: basale {b} + attività {a} kcal (stima).",
+                "Bisher verbraucht: Grundumsatz {b} + Aktivität {a} kcal (geschätzt)."
+            ).replace("{b}", nf.format(b.basal)).replace("{a}", nf.format(b.activo)),
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun CifraBalance(nombre: String, valor: String, color: Color, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(nombre, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
     }
 }
 
@@ -688,6 +943,15 @@ fun ComidasTodayCard(onOpen: () -> Unit) {
         onClick = onOpen
     ) {
         BarraMeta(kcal, meta, ambar, Modifier.fillMaxWidth())
+        // 0.2.8: balance del dia en una linea.
+        val b = app.balanceHoy()
+        Spacer(Modifier.height(8.dp))
+        Text(
+            Idioma.tr("Balance de hoy", "Today's balance", "Saldo de hoje", "Bilan du jour", "Bilancio di oggi", "Bilanz heute") + ": " +
+                (if (b.balance > 0) "+" else "") + nf.format(b.balance) + " kcal · " +
+                Idioma.tr("gastado", "burned", "gasto", "dépensé", "consumato", "verbraucht") + " " + nf.format(b.gastado),
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(14.dp))
         BotonTarjeta(
             Idioma.tr("Añadir comida", "Add a meal", "Adicionar refeição", "Ajouter un repas", "Aggiungi pasto", "Mahlzeit hinzufügen"),

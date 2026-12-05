@@ -1,0 +1,2 @@
+* Meals: scan a product's barcode and the name, kcal and macros fill in by themselves (data from Open Food Facts, ODbL licence). Pick the grams or the serving.
+* Health Connect: besides steps, heart rate, sleep and workouts, your meals and weight are now sent too (optional permissions).

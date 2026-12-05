@@ -252,6 +252,10 @@ class PandaFitBackgroundService : Service() {
                                     ?: avisosPrefs.getInt("ultimo_despertar", -1),
                                 metaSueno = app.preferences.sleepGoalHours
                             )
+                            // 0.2.8: recordatorios de comida (solo version completa).
+                            if (!com.pandafit.app.servicios.ServiciosSabor.LIBRE) {
+                                com.pandafit.app.data.RecordatoriosComida.revisar(this@PandaFitBackgroundService, app.comidas.entradas.value)
+                            }
                             // v26: resumen del dia al archivo (logros, sueno semanal, PDF, copia).
                             app.archivarHoy()
                             com.pandafit.app.data.AvisosActividad.revisarSuenoManana(

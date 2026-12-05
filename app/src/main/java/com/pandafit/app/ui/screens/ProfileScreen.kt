@@ -715,7 +715,10 @@ private fun TarjetaTusDatos(app: PandaFitApplication, lima: Color) {
                         val sdk = androidx.health.connect.client.HealthConnectClient.getSdkStatus(context)
                         if (sdk != androidx.health.connect.client.HealthConnectClient.SDK_AVAILABLE) {
                             mensaje = context.getString(R.string.hc_unavailable)
-                        } else permisoHc.launch(com.pandafit.app.health.EnvioHealthConnect.permisos)
+                        } else permisoHc.launch(
+                            // 0.2.9: tambien comidas y peso (opcionales).
+                            com.pandafit.app.health.EnvioHealthConnect.permisos + com.pandafit.app.health.EnvioHealthConnect.permisosExtra
+                        )
                     },
                     colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.onPrimary, checkedTrackColor = lima)
                 )

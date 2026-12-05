@@ -1,0 +1,4 @@
+* Daily balance: what you ate minus what you burned so far (resting + steps + workouts).
+* The AI sees today's meals (dishes, meal, macros, goal and balance) and the weekly average.
+* Meal reminders (breakfast, lunch, dinner) only if you haven't logged it yet. Turn them off in Meals.
+* Error log in Extras: if something fails it's noted on the phone and you can copy it.

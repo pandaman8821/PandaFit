@@ -142,6 +142,37 @@ class Comidas(context: Context) {
 
         fun kcalDia(lista: List<Comida>, fecha: String): Int = deDia(lista, fecha).sumOf { it.kcal }
 
+        /** 0.2.8: comidas de hoy para la IA (en espanol: es contexto interno, no se muestra). */
+        fun textoIa(hoy: List<Comida>, meta: Int, balance: Balance?): String = buildString {
+            val m = MacrosDia(
+                hoy.sumOf { it.proteinasG ?: 0 }, hoy.sumOf { it.carbohidratosG ?: 0 }, hoy.sumOf { it.grasasG ?: 0 },
+                hoy.count { it.proteinasG != null || it.carbohidratosG != null || it.grasasG != null }
+            )
+            append("Comidas apuntadas hoy (estimaciones): ${hoy.sumOf { it.kcal }} de una meta de $meta kcal")
+            if (m.conMacros > 0) append("; macros de las que los tienen: proteínas ${m.proteinasG} g, carbohidratos ${m.carbohidratosG} g, grasas ${m.grasasG} g")
+            appendLine(".")
+            TipoComida.entries.forEach { t ->
+                val de = hoy.filter { it.tipoReal() == t }
+                if (de.isNotEmpty()) {
+                    appendLine("- ${t.name.lowercase()}: " + de.joinToString("; ") { "${it.hora} ${it.plato} (${it.kcal} kcal)" })
+                }
+            }
+            balance?.let { b ->
+                append(
+                    "Balance hasta ahora (estimado): comió ${b.comido} kcal, gastó ${b.gastado} kcal " +
+                        "(basal ${b.basal} + actividad ${b.activo}) → " +
+                        (if (b.balance >= 0) "superávit de ${b.balance}" else "déficit de ${-b.balance}") + " kcal."
+                )
+            }
+        }.trimEnd()
+
+        /** 0.2.8: media de kcal apuntadas los ultimos 7 dias (sin hoy). null si no hay dias. */
+        fun textoIaSemana(lista: List<Comida>, hoy: java.time.LocalDate): String? {
+            val dias = (1..7).map { hoy.minusDays(it.toLong()).toString() }.map { kcalDia(lista, it) }.filter { it > 0 }
+            if (dias.isEmpty()) return null
+            return "Comidas de los últimos 7 días: ${dias.size} días apuntados, media de ${dias.sum() / dias.size} kcal al día."
+        }
+
         /** Instrucciones de sistema para la estimacion por foto. */
         fun sistema(): String =
             "Eres un nutricionista que estima comidas a partir de una foto. Respondes SOLO con un objeto JSON válido, sin texto alrededor."

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Panda Fit - version F-Droid (0.2.9): la pantalla de Comidas no existe aqui,
+  asi que se quita el permiso de camara que trae el escaner de codigos.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+</manifest>

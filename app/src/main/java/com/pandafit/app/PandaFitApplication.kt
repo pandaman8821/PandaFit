@@ -77,6 +77,37 @@ class PandaFitApplication : Application() {
     }.getOrNull()
 
     /**
+     * 0.2.8: balance de hoy (comido - gastado hasta ahora). Pasos medidos o,
+     * si no hay, los del archivo de hoy; entrenos de hoy del historial local.
+     */
+    fun balanceHoy(): com.pandafit.app.data.Balance = run {
+        val hoy = java.time.LocalDate.now()
+        val ahora = java.time.LocalTime.now()
+        val zona = java.time.ZoneId.systemDefault()
+        val pasos = runCatching {
+            maxOf(
+                phoneSteps.pasosHoy.value, bleManager.stepsFromBand.value ?: 0,
+                archivo.dias.value.firstOrNull { it.fecha == hoy.toString() }?.pasos ?: 0
+            )
+        }.getOrDefault(0)
+        val entrenos = runCatching {
+            workoutHistory.sesiones.value
+                .filter { java.time.Instant.ofEpochMilli(it.startedAt).atZone(zona).toLocalDate() == hoy }
+                .map { it.caloriesKcal to it.steps }
+        }.getOrDefault(emptyList())
+        com.pandafit.app.data.BalanceDia.calcular(
+            comido = com.pandafit.app.data.Comidas.kcalDia(comidas.entradas.value, hoy.toString()),
+            basalDia = com.pandafit.app.data.BalanceDia.basalDia(
+                preferences.userWeightKg, preferences.userHeightCm, preferences.userAge,
+                preferences.genderMode == com.pandafit.app.data.model.GenderMode.WOMAN
+            ),
+            minutoDelDia = ahora.hour * 60 + ahora.minute,
+            kcalPasos = (pasos * com.pandafit.app.data.BalanceDia.KCAL_POR_PASO).toInt(),
+            entrenos = entrenos
+        )
+    }
+
+    /**
      * v26: apunta en el archivo el resumen de HOY con lo medido (pulsera o
      * telefono). Lo llama el servicio cada minuto y la app al abrirse.
      * Los datos de ejemplo NUNCA se archivan.
@@ -169,11 +200,9 @@ class PandaFitApplication : Application() {
             recuperacionHoy()?.let { appendLine(com.pandafit.app.data.Recuperacion.textoIa(it)) }
             val hoyTxt = java.time.LocalDate.now().toString()
             val comidasHoy = com.pandafit.app.data.Comidas.deDia(comidas.entradas.value, hoyTxt)
-            if (comidasHoy.isNotEmpty()) {
-                appendLine(
-                    "Comidas apuntadas hoy (estimaciones): ${comidasHoy.sumOf { it.kcal }} kcal en ${comidasHoy.size} comidas."
-                )
-            }
+            // 0.2.8: la IA ve QUE comio (platos, momento, macros), su meta y el balance.
+            comidasHoy.takeIf { it.isNotEmpty() }?.let { appendLine(com.pandafit.app.data.Comidas.textoIa(comidasHoy, comidas.meta.value, balanceHoy())) }
+            com.pandafit.app.data.Comidas.textoIaSemana(comidas.entradas.value, java.time.LocalDate.now())?.let { appendLine(it) }
             retosAmigos.retos.value.filterNot { com.pandafit.app.data.RetosAmigos.terminado(it.reto) }.take(3).forEach { g ->
                 val propio = com.pandafit.app.data.RetosAmigos.valor(g.reto, archivo.dias.value, workoutHistory.sesiones.value)
                 val puesto = g.amigos.count { it.valor > propio } + 1
@@ -214,6 +243,8 @@ class PandaFitApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // 0.2.8: cierres inesperados al registro local (Extras > Registro de errores).
+        com.pandafit.app.data.RegistroErrores.instalar(this)
 
         preferences = SharedPreferencesHelper(this)
         bleManager = BleManager(this)

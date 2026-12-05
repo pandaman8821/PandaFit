@@ -43,9 +43,9 @@ android {
         // 0.1.8: versionCode y versionName van ESCRITOS A MANO porque F-Droid los
         // lee del archivo (no sabe calcularlos). Al subir "compilacion", cambia
         // tambien las dos lineas de abajo; si no coinciden, el build se para.
-        val compilacion = 27
-        versionCode = 57
-        versionName = "0.2.7"
+        val compilacion = 29
+        versionCode = 59
+        versionName = "0.2.9"
         val k = compilacion - 1
         check(versionCode == 30 + compilacion && versionName == "${k / 100}.${(k / 10) % 10}.${k % 10 + 1}") {
             "versionCode/versionName no coinciden con compilacion = $compilacion"
@@ -180,6 +180,8 @@ dependencies {
 
     // --- Mapa de calles del entreno (OpenStreetMap, gratis y sin clave) -----
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // 0.2.9: escaner de codigos de barras (Apache 2.0, sin Google Play Services).
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     // --- Desugaring (java.time en API 26) -----------------------------------
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
