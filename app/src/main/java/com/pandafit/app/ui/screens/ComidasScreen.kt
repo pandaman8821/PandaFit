@@ -2,8 +2,16 @@
 //  Panda Fit - ComidasScreen.kt
 //  0.2.5: COMIDAS (solo version completa). Haz una foto (o elige una de la
 //  galeria) y la IA estima el plato y las kcal; revisas la cifra y la guardas.
-//  Tambien se puede apuntar a mano. Lista de hoy y totales de los ultimos dias.
-//  La foto se borra en cuanto se ha leido: no se guarda.
+//  Tambien se puede apuntar a mano. La foto se borra en cuanto se ha leido.
+//
+//  0.2.7: pantalla rehecha:
+//    * Resumen con anillo de kcal frente a una META diaria que eliges (- / +)
+//      y barras de proteinas, carbohidratos y grasas del dia.
+//    * Una sola tarjeta "Anadir comida" con el momento del dia (desayuno,
+//      almuerzo, merienda, cena; se elige solo por la hora), foto y a mano.
+//    * "Recientes": repite un plato en un toque (rellena el formulario).
+//    * Hoy agrupado por momento del dia, con subtotales y macros.
+//    * Ultimos dias con una barra frente a la meta.
 // ============================================================================
 package com.pandafit.app.ui.screens
 
@@ -11,6 +19,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,12 +28,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
@@ -40,8 +53,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -56,6 +76,7 @@ import com.pandafit.app.ai.Idioma
 import com.pandafit.app.data.Comida
 import com.pandafit.app.data.Comidas
 import com.pandafit.app.data.EstimacionComida
+import com.pandafit.app.data.TipoComida
 import com.pandafit.app.ui.components.PandaGlassCard
 import com.pandafit.app.ui.components.PandaGlassPill
 import com.pandafit.app.ui.components.PandaGlassTextField
@@ -72,14 +93,26 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+// Colores de los macros (fijos para que se reconozcan siempre igual).
+private val COLOR_PROTEINA = Color(0xFF4ADE80)
+private val COLOR_CARBOS = Color(0xFF60A5FA)
+private val COLOR_GRASA = Color(0xFFF472B6)
+
+private fun txtProteinas() = Idioma.tr("Proteínas", "Protein", "Proteínas", "Protéines", "Proteine", "Eiweiß")
+private fun txtCarbos() = Idioma.tr("Carbohidratos", "Carbs", "Carboidratos", "Glucides", "Carboidrati", "Kohlenhydrate")
+private fun txtGrasas() = Idioma.tr("Grasas", "Fat", "Gorduras", "Lipides", "Grassi", "Fett")
+private fun txtComidas() = Idioma.tr("comidas", "meals", "refeições", "repas", "pasti", "Mahlzeiten")
+
 @Composable
 fun ComidasScreen(onBack: () -> Unit) {
     val app = remember { PandaFitApplication.get() }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val entradas by app.comidas.entradas.collectAsStateWithLifecycle()
+    val meta by app.comidas.meta.collectAsStateWithLifecycle()
     val lima = MaterialTheme.colorScheme.primary
     val tokens = PandaFitTheme.colors
+    val ambar = tokens.calories
     val nf = remember { NumberFormat.getIntegerInstance(Locale.getDefault()) }
     val hoy = remember { LocalDate.now() }
     val proveedor = remember { FotoComida.proveedor(app) }
@@ -90,6 +123,7 @@ fun ComidasScreen(onBack: () -> Unit) {
     var estimacion by remember { mutableStateOf<EstimacionComida?>(null) }
     var platoTexto by remember { mutableStateOf("") }
     var kcalTexto by remember { mutableStateOf("") }
+    var tipo by remember { mutableStateOf(TipoComida.porHora(LocalDateTime.now().hour)) }
     var borrarId by remember { mutableStateOf<Long?>(null) }
 
     val fotoArchivo = remember { File(File(ctx.cacheDir, "compartir").apply { mkdirs() }, "comida.jpg") }
@@ -123,6 +157,13 @@ fun ComidasScreen(onBack: () -> Unit) {
     val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) analizar(fotoUri) }
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) analizar(uri) }
 
+    val limpiar: () -> Unit = {
+        estimacion = null
+        platoTexto = ""
+        kcalTexto = ""
+        detalle = ""
+    }
+
     val guardar: () -> Unit = guardar@{
         val kcal = kcalTexto.trim().toIntOrNull()
         val plato = platoTexto.trim()
@@ -135,7 +176,7 @@ fun ComidasScreen(onBack: () -> Unit) {
             return@guardar
         }
         val ahora = LocalDateTime.now()
-        val e = estimacion
+        val e = estimacion?.takeIf { it.plato.equals(plato, ignoreCase = true) || it.kcal == kcal }
         app.comidas.anadir(
             Comida(
                 id = System.currentTimeMillis(),
@@ -145,20 +186,21 @@ fun ComidasScreen(onBack: () -> Unit) {
                 kcal = kcal,
                 proteinasG = e?.proteinasG,
                 carbohidratosG = e?.carbohidratosG,
-                grasasG = e?.grasasG
+                grasasG = e?.grasasG,
+                tipo = tipo.name
             )
         )
-        estimacion = null
-        platoTexto = ""
-        kcalTexto = ""
-        detalle = ""
+        limpiar()
         aviso = Idioma.tr("Comida guardada.", "Meal saved.", "Refeição salva.", "Repas enregistré.", "Pasto salvato.", "Mahlzeit gespeichert.")
     }
 
     val deHoy = Comidas.deDia(entradas, hoy.toString())
+    val kcalHoy = deHoy.sumOf { it.kcal }
+    val macros = Comidas.macrosDia(entradas, hoy.toString())
+    val recientes = Comidas.recientes(entradas)
     val diasAnteriores = (1..6).map { hoy.minusDays(it.toLong()) }
-        .map { d -> d to Comidas.deDia(entradas, d.toString()) }
-        .filter { it.second.isNotEmpty() }
+        .map { d -> d to Comidas.kcalDia(entradas, d.toString()) }
+        .filter { it.second > 0 }
 
     com.pandafit.app.ui.navigation.PandaScreen(title = null) { modifier ->
         LazyColumn(
@@ -166,70 +208,57 @@ fun ComidasScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 130.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // ------------------------------------------------------------ CABECERA
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            Idioma.tr("Comidas", "Meals", "Refeições", "Repas", "Pasti", "Mahlzeiten"),
-                            style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            Idioma.tr("Hoy", "Today", "Hoje", "Aujourd'hui", "Oggi", "Heute") + ": " +
-                                nf.format(deHoy.sumOf { it.kcal }) + " kcal · " + deHoy.size + " " +
-                                Idioma.tr("comidas", "meals", "refeições", "repas", "pasti", "Mahlzeiten"),
-                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Box(
+                        Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(ambar.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) { PandaGlyphIcon(PandaGlyph.COMIDA, MaterialTheme.colorScheme.surface, principal = ambar, size = 34.dp) }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        Idioma.tr("Comidas", "Meals", "Refeições", "Repas", "Pasti", "Mahlzeiten"),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                     PandaGlassPill(text = stringResource(R.string.action_back), onClick = onBack)
                 }
             }
 
-            // ------------------------------------------------------------ FOTO
+            // ------------------------------------------------------------ RESUMEN
+            item {
+                ResumenKcal(
+                    kcal = kcalHoy,
+                    meta = meta,
+                    comidas = deHoy.size,
+                    macros = macros,
+                    nf = nf,
+                    onMeta = { app.comidas.fijarMeta(it) }
+                )
+            }
+
+            // ------------------------------------------------------------ ANADIR
             item {
                 PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, glow = 0f, padding = 16.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            Idioma.tr("Con foto", "With a photo", "Com foto", "Avec une photo", "Con una foto", "Mit Foto"),
+                            if (estimacion != null) Idioma.tr("Revisa y guarda", "Check and save", "Confira e salve", "Vérifie et enregistre", "Controlla e salva", "Prüfen und speichern")
+                            else Idioma.tr("Añadir comida", "Add a meal", "Adicionar refeição", "Ajouter un repas", "Aggiungi pasto", "Mahlzeit hinzufügen"),
                             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            if (proveedor != null) {
-                                Idioma.tr(
-                                    "La IA ({p}) mira la foto y estima el plato y las kcal. Tú revisas la cifra antes de guardar.",
-                                    "The AI ({p}) looks at the photo and estimates the dish and kcal. You check the number before saving.",
-                                    "A IA ({p}) olha a foto e estima o prato e as kcal. Você confere o número antes de salvar.",
-                                    "L'IA ({p}) regarde la photo et estime le plat et les kcal. Tu vérifies le chiffre avant d'enregistrer.",
-                                    "L'IA ({p}) guarda la foto e stima il piatto e le kcal. Controlli il numero prima di salvare.",
-                                    "Die KI ({p}) sieht sich das Foto an und schätzt Gericht und kcal. Du prüfst die Zahl vor dem Speichern."
-                                ).replace("{p}", proveedor.displayName)
-                            } else {
-                                Idioma.tr(
-                                    "Para usar la foto hace falta una clave de Gemini, OpenAI o Claude (DeepSeek no ve imágenes). Mientras tanto puedes apuntar a mano.",
-                                    "Photos need a Gemini, OpenAI or Claude key (DeepSeek can't see images). Meanwhile you can log by hand.",
-                                    "Para usar a foto é preciso uma chave do Gemini, OpenAI ou Claude (o DeepSeek não vê imagens). Enquanto isso, anote à mão.",
-                                    "Pour utiliser la photo, il faut une clé Gemini, OpenAI ou Claude (DeepSeek ne voit pas les images). En attendant, note à la main.",
-                                    "Per usare la foto serve una chiave di Gemini, OpenAI o Claude (DeepSeek non vede le immagini). Intanto puoi annotare a mano.",
-                                    "Für Fotos brauchst du einen Gemini-, OpenAI- oder Claude-Schlüssel (DeepSeek sieht keine Bilder). Bis dahin kannst du von Hand eintragen."
-                                )
-                            },
-                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (proveedor != null) {
-                            PandaGlassTextField(
-                                value = detalle,
-                                onValueChange = { detalle = it.take(200) },
-                                modifier = Modifier.fillMaxWidth(),
-                                placeholder = Idioma.tr(
-                                    "Detalles (opcional): media ración, sin azúcar…", "Details (optional): half portion, no sugar…",
-                                    "Detalhes (opcional): meia porção, sem açúcar…", "Détails (facultatif) : demi-portion, sans sucre…",
-                                    "Dettagli (facoltativo): mezza porzione, senza zucchero…", "Details (optional): halbe Portion, ohne Zucker…"
-                                ),
-                                imeAction = ImeAction.Done
-                            )
+                        // Momento del dia (se elige solo por la hora; se puede cambiar).
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(TipoComida.entries.toList(), key = { it.name }) { t ->
+                                PandaGlassPill(text = t.nombre(), onClick = { tipo = t }, selected = t == tipo, accent = ambar)
+                            }
+                        }
+
+                        if (proveedor != null && estimacion == null) {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                PandaGlassPill(
-                                    text = Idioma.tr("Hacer foto", "Take photo", "Tirar foto", "Prendre une photo", "Scatta foto", "Foto machen"),
+                                BotonTarjeta(
+                                    Idioma.tr("Hacer foto", "Take photo", "Tirar foto", "Prendre une photo", "Scatta foto", "Foto machen"),
+                                    PandaGlyph.COMIDA, lima,
                                     onClick = {
                                         if (!analizando) runCatching { camara.launch(fotoUri) }.onFailure {
                                             aviso = Idioma.tr(
@@ -238,40 +267,50 @@ fun ComidasScreen(onBack: () -> Unit) {
                                             )
                                         }
                                     },
-                                    modifier = Modifier.weight(1f),
-                                    selected = true,
-                                    accent = lima
+                                    modifier = Modifier.weight(1f)
                                 )
                                 PandaGlassPill(
                                     text = Idioma.tr("Galería", "Gallery", "Galeria", "Galerie", "Galleria", "Galerie"),
                                     onClick = {
                                         if (!analizando) galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                                     },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(0.8f).height(46.dp),
                                     accent = tokens.distance
                                 )
                             }
+                            PandaGlassTextField(
+                                value = detalle,
+                                onValueChange = { detalle = it.take(200) },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = Idioma.tr(
+                                    "Pista para la IA (opcional): media ración…", "Hint for the AI (optional): half portion…",
+                                    "Dica para a IA (opcional): meia porção…", "Indice pour l'IA (facultatif) : demi-portion…",
+                                    "Suggerimento per l'IA (facoltativo): mezza porzione…", "Hinweis für die KI (optional): halbe Portion…"
+                                ),
+                                imeAction = ImeAction.Done
+                            )
                             if (analizando) {
                                 Text(
                                     Idioma.tr("Mirando la foto…", "Looking at the photo…", "Olhando a foto…", "Analyse de la photo…", "Sto guardando la foto…", "Foto wird angesehen…"),
                                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = lima)
                             }
+                            SeparadorTexto(Idioma.tr("o a mano", "or by hand", "ou à mão", "ou à la main", "o a mano", "oder von Hand"))
+                        } else if (proveedor == null) {
+                            Text(
+                                Idioma.tr(
+                                    "Para usar la foto hace falta una clave de Gemini, OpenAI o Claude (DeepSeek no ve imágenes). Mientras tanto puedes apuntar a mano.",
+                                    "Photos need a Gemini, OpenAI or Claude key (DeepSeek can't see images). Meanwhile you can log by hand.",
+                                    "Para usar a foto é preciso uma chave do Gemini, OpenAI ou Claude (o DeepSeek não vê imagens). Enquanto isso, anote à mão.",
+                                    "Pour utiliser la photo, il faut une clé Gemini, OpenAI ou Claude (DeepSeek ne voit pas les images). En attendant, note à la main.",
+                                    "Per usare la foto serve una chiave di Gemini, OpenAI o Claude (DeepSeek non vede le immagini). Intanto puoi annotare a mano.",
+                                    "Für Fotos brauchst du einen Gemini-, OpenAI- oder Claude-Schlüssel (DeepSeek sieht keine Bilder). Bis dahin kannst du von Hand eintragen."
+                                ),
+                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                    }
-                }
-            }
 
-            // ------------------------------------------------------------ REVISAR / A MANO
-            item {
-                PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, glow = 0f, padding = 16.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            if (estimacion != null) Idioma.tr("Revisa y guarda", "Check and save", "Confira e salve", "Vérifie et enregistre", "Controlla e salva", "Prüfen und speichern")
-                            else Idioma.tr("Apuntar a mano", "Log by hand", "Anotar à mão", "Noter à la main", "Annota a mano", "Von Hand eintragen"),
-                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
-                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             PandaGlassTextField(
                                 value = platoTexto,
@@ -291,35 +330,30 @@ fun ComidasScreen(onBack: () -> Unit) {
                             )
                         }
                         estimacion?.let { e ->
-                            val macros = listOfNotNull(
-                                e.proteinasG?.let { Idioma.tr("Proteínas", "Protein", "Proteínas", "Protéines", "Proteine", "Eiweiß") + " $it g" },
-                                e.carbohidratosG?.let { Idioma.tr("Carbohidratos", "Carbs", "Carboidratos", "Glucides", "Carboidrati", "Kohlenhydrate") + " $it g" },
-                                e.grasasG?.let { Idioma.tr("Grasas", "Fat", "Gorduras", "Lipides", "Grassi", "Fett") + " $it g" }
+                            val chips = listOfNotNull(
+                                e.proteinasG?.let { Triple(txtProteinas(), it, COLOR_PROTEINA) },
+                                e.carbohidratosG?.let { Triple(txtCarbos(), it, COLOR_CARBOS) },
+                                e.grasasG?.let { Triple(txtGrasas(), it, COLOR_GRASA) }
                             )
-                            if (macros.isNotEmpty()) {
-                                Text(macros.joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                            if (chips.isNotEmpty()) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    chips.forEach { (n, g, color) -> ChipMacro(n, g, color, Modifier.weight(1f)) }
+                                }
                             }
                             e.nota?.let {
                                 Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PandaGlassPill(
-                                text = Idioma.tr("Guardar", "Save", "Salvar", "Enregistrer", "Salva", "Speichern"),
-                                onClick = guardar,
-                                modifier = Modifier.weight(1f),
-                                selected = true,
-                                accent = lima
+                            BotonTarjeta(
+                                Idioma.tr("Guardar", "Save", "Salvar", "Enregistrer", "Salva", "Speichern"),
+                                PandaGlyph.COMIDA, ambar, onClick = guardar, modifier = Modifier.weight(1f)
                             )
-                            if (estimacion != null) {
+                            if (estimacion != null || platoTexto.isNotEmpty() || kcalTexto.isNotEmpty()) {
                                 PandaGlassPill(
                                     text = Idioma.tr("Descartar", "Discard", "Descartar", "Ignorer", "Scarta", "Verwerfen"),
-                                    onClick = {
-                                        estimacion = null
-                                        platoTexto = ""
-                                        kcalTexto = ""
-                                    },
-                                    modifier = Modifier.weight(1f)
+                                    onClick = { limpiar(); aviso = null },
+                                    modifier = Modifier.weight(0.7f).height(46.dp)
                                 )
                             }
                         }
@@ -330,32 +364,66 @@ fun ComidasScreen(onBack: () -> Unit) {
                 }
             }
 
-            // ------------------------------------------------------------ HOY
-            if (deHoy.isNotEmpty()) {
+            // ------------------------------------------------------------ RECIENTES
+            if (recientes.isNotEmpty()) {
                 item {
-                    Text(
-                        Idioma.tr("Hoy", "Today", "Hoje", "Aujourd'hui", "Oggi", "Heute"),
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                items(deHoy.asReversed(), key = { "comida-" + it.id }) { c ->
-                    PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp, glow = 0f, padding = 12.dp) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(c.hora, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(
-                                    c.plato + " · " + nf.format(c.kcal) + " kcal",
-                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            Idioma.tr("Repetir un plato", "Repeat a dish", "Repetir um prato", "Refaire un plat", "Ripeti un piatto", "Gericht wiederholen"),
+                            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(recientes, key = { "rec-" + it.id }) { c ->
+                                PandaGlassPill(
+                                    text = c.plato.take(22) + " · " + nf.format(c.kcal),
+                                    onClick = {
+                                        platoTexto = c.plato
+                                        kcalTexto = c.kcal.toString()
+                                        estimacion = EstimacionComida(c.plato, c.kcal, c.proteinasG, c.carbohidratosG, c.grasasG)
+                                        aviso = Idioma.tr(
+                                            "Revisa la cifra y pulsa Guardar.", "Check the number and tap Save.",
+                                            "Confira o número e toque em Salvar.", "Vérifie le chiffre et appuie sur Enregistrer.",
+                                            "Controlla il numero e tocca Salva.", "Prüfe die Zahl und tippe auf Speichern."
+                                        )
+                                    },
+                                    accent = ambar
                                 )
                             }
-                            Spacer(Modifier.width(8.dp))
-                            PandaGlassPill(
-                                text = Idioma.tr("Borrar", "Delete", "Apagar", "Supprimer", "Elimina", "Löschen"),
-                                onClick = { borrarId = c.id }
+                        }
+                    }
+                }
+            }
+
+            // ------------------------------------------------------------ HOY POR MOMENTO
+            if (deHoy.isNotEmpty()) {
+                val grupos = deHoy.groupBy { it.tipoReal() }
+                TipoComida.entries.forEach { t ->
+                    val lista = grupos[t] ?: return@forEach
+                    item(key = "grupo-" + t.name) {
+                        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                t.nombre(), modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                nf.format(lista.sumOf { it.kcal }) + " kcal",
+                                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = ambar
                             )
                         }
                     }
+                    items(lista.asReversed(), key = { "comida-" + it.id }) { c ->
+                        FilaComida(c, nf, ambar, onBorrar = { borrarId = c.id })
+                    }
+                }
+            } else {
+                item {
+                    Text(
+                        Idioma.tr(
+                            "Todavía no apuntaste nada hoy.", "Nothing logged today yet.", "Nada anotado hoje ainda.",
+                            "Rien de noté aujourd'hui.", "Ancora niente annotato oggi.", "Heute noch nichts eingetragen."
+                        ),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -363,20 +431,21 @@ fun ComidasScreen(onBack: () -> Unit) {
             if (diasAnteriores.isNotEmpty()) {
                 item {
                     PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, glow = 0f, padding = 16.dp) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 Idioma.tr("Días anteriores", "Previous days", "Dias anteriores", "Jours précédents", "Giorni precedenti", "Vorherige Tage"),
                                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                             )
-                            val formato = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
-                            diasAnteriores.forEach { (d, lista) ->
-                                Row {
+                            val formato = DateTimeFormatter.ofPattern("EEE d", Locale.getDefault())
+                            diasAnteriores.forEach { (d, kcal) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        d.format(formato), modifier = Modifier.weight(1f),
+                                        d.format(formato), modifier = Modifier.width(64.dp),
                                         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    BarraMeta(kcal, meta, ambar, Modifier.weight(1f))
                                     Text(
-                                        nf.format(lista.sumOf { it.kcal }) + " kcal (" + lista.size + ")",
+                                        nf.format(kcal), modifier = Modifier.width(56.dp).padding(start = 8.dp),
                                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
@@ -421,43 +490,208 @@ fun ComidasScreen(onBack: () -> Unit) {
     }
 }
 
-/** Tarjeta de Inicio (solo version completa): kcal apuntadas hoy y acceso a Comidas. */
+/** Anillo de kcal frente a la meta, lo que queda, macros del dia y ajuste de la meta. */
 @Composable
-fun ComidasHomeCard(onOpen: () -> Unit) {
-    val app = remember { PandaFitApplication.get() }
-    val entradas by app.comidas.entradas.collectAsStateWithLifecycle()
-    val lima = MaterialTheme.colorScheme.primary
+private fun ResumenKcal(
+    kcal: Int,
+    meta: Int,
+    comidas: Int,
+    macros: com.pandafit.app.data.MacrosDia,
+    nf: NumberFormat,
+    onMeta: (Int) -> Unit
+) {
     val ambar = PandaFitTheme.colors.calories
-    val nf = remember { NumberFormat.getIntegerInstance(Locale.getDefault()) }
-    val deHoy = Comidas.deDia(entradas, LocalDate.now().toString())
-    PandaGlassCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen), cornerRadius = 24.dp, glow = 0f, padding = 16.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(ambar.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) { PandaGlyphIcon(PandaGlyph.SALUD, MaterialTheme.colorScheme.surface, principal = ambar, size = 28.dp) }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    Idioma.tr("Comidas", "Meals", "Refeições", "Repas", "Pasti", "Mahlzeiten"),
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    if (deHoy.isEmpty()) {
-                        Idioma.tr(
-                            "Haz una foto y la IA estima las kcal", "Take a photo and the AI estimates the kcal",
-                            "Tire uma foto e a IA estima as kcal", "Prends une photo et l'IA estime les kcal",
-                            "Scatta una foto e l'IA stima le kcal", "Mach ein Foto und die KI schätzt die kcal"
+    val pasado = kcal > meta
+    val colorAnillo = if (pasado) MaterialTheme.colorScheme.error else ambar
+    val pista = MaterialTheme.colorScheme.surfaceVariant
+    PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, glowAccent = ambar, glow = 0f, padding = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(116.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxWidth().fillMaxHeight()) {
+                        val grosor = 12.dp.toPx()
+                        val lado = size.minDimension - grosor
+                        val origen = Offset((size.width - lado) / 2f, (size.height - lado) / 2f)
+                        drawArc(pista, 0f, 360f, false, origen, Size(lado, lado), style = Stroke(grosor))
+                        val f = (kcal.toFloat() / meta).coerceIn(0f, 1f)
+                        if (f > 0f) {
+                            drawArc(colorAnillo, -90f, 360f * f, false, origen, Size(lado, lado), style = Stroke(grosor, cap = StrokeCap.Round))
+                        }
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(nf.format(kcal), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = colorAnillo)
+                        Text("/ " + nf.format(meta) + " kcal", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        if (pasado) Idioma.tr("Te pasaste", "Over by", "Passou", "Dépassé de", "Superato di", "Drüber um")
+                        else Idioma.tr("Te quedan", "Left", "Restam", "Il reste", "Restano", "Übrig"),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        nf.format(kotlin.math.abs(meta - kcal)) + " kcal",
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        "$comidas " + txtComidas() + " " + Idioma.tr("hoy", "today", "hoje", "aujourd'hui", "oggi", "heute"),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    // Ajuste de la meta: - / + de 100 en 100.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val bajar = Idioma.tr("Bajar meta", "Lower goal", "Baixar meta", "Baisser l'objectif", "Abbassa obiettivo", "Ziel senken")
+                        val subir = Idioma.tr("Subir meta", "Raise goal", "Subir meta", "Augmenter l'objectif", "Alza obiettivo", "Ziel erhöhen")
+                        BotonRedondo("−", bajar) { onMeta(meta - 100) }
+                        Text(
+                            Idioma.tr("Meta", "Goal", "Meta", "Objectif", "Obiettivo", "Ziel"),
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface
                         )
-                    } else {
-                        Idioma.tr("Hoy", "Today", "Hoje", "Aujourd'hui", "Oggi", "Heute") + ": " + nf.format(deHoy.sumOf { it.kcal }) +
-                            " kcal · " + deHoy.size + " " + Idioma.tr("comidas", "meals", "refeições", "repas", "pasti", "Mahlzeiten")
-                    },
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis
+                        BotonRedondo("+", subir) { onMeta(meta + 100) }
+                    }
+                }
+            }
+            // Macros del dia.
+            if (macros.conMacros > 0) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BarraMacro(txtProteinas(), macros.proteinasG, COLOR_PROTEINA, macros, Modifier.weight(1f))
+                    BarraMacro(txtCarbos(), macros.carbohidratosG, COLOR_CARBOS, macros, Modifier.weight(1f))
+                    BarraMacro(txtGrasas(), macros.grasasG, COLOR_GRASA, macros, Modifier.weight(1f))
+                }
+            } else {
+                Text(
+                    Idioma.tr(
+                        "Con foto, la IA también calcula proteínas, carbohidratos y grasas.",
+                        "With a photo, the AI also works out protein, carbs and fat.",
+                        "Com foto, a IA também calcula proteínas, carboidratos e gorduras.",
+                        "Avec une photo, l'IA calcule aussi protéines, glucides et lipides.",
+                        "Con una foto, l'IA calcola anche proteine, carboidrati e grassi.",
+                        "Mit Foto berechnet die KI auch Eiweiß, Kohlenhydrate und Fett."
+                    ),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text(stringResource(R.string.action_see), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = lima)
         }
+    }
+}
+
+/** Barra de un macro: gramos y su parte (en kcal) del total de macros del dia. */
+@Composable
+private fun BarraMacro(nombre: String, gramos: Int, color: Color, m: com.pandafit.app.data.MacrosDia, modifier: Modifier) {
+    // kcal por gramo: proteinas y carbohidratos 4, grasas 9.
+    val total = (m.proteinasG * 4 + m.carbohidratosG * 4 + m.grasasG * 9).coerceAtLeast(1)
+    val propio = if (color == COLOR_GRASA) gramos * 9 else gramos * 4
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(nombre, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("$gramos g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color)
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            Box(Modifier.fillMaxWidth((propio.toFloat() / total).coerceIn(0f, 1f)).height(6.dp).clip(CircleShape).background(color))
+        }
+    }
+}
+
+@Composable
+private fun ChipMacro(nombre: String, gramos: Int, color: Color, modifier: Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).background(color.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Text(nombre, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("$gramos g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color)
+    }
+}
+
+/** Barra horizontal de kcal frente a la meta (roja si se pasa). */
+@Composable
+private fun BarraMeta(kcal: Int, meta: Int, color: Color, modifier: Modifier) {
+    val c = if (kcal > meta) MaterialTheme.colorScheme.error else color
+    Box(modifier.height(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        if (kcal > 0) {
+            Box(Modifier.fillMaxWidth((kcal.toFloat() / meta).coerceIn(0.03f, 1f)).height(10.dp).clip(CircleShape).background(c))
+        }
+    }
+}
+
+@Composable
+private fun BotonRedondo(texto: String, descripcion: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClickLabel = descripcion, onClick = onClick)
+            .semantics { contentDescription = descripcion },
+        contentAlignment = Alignment.Center
+    ) { Text(texto, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) }
+}
+
+@Composable
+private fun SeparadorTexto(texto: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        Text(texto, modifier = Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+    }
+}
+
+/** Una comida de hoy: hora, plato, kcal, macros y boton de borrar. */
+@Composable
+private fun FilaComida(c: Comida, nf: NumberFormat, ambar: Color, onBorrar: () -> Unit) {
+    val borrar = Idioma.tr("Borrar", "Delete", "Apagar", "Supprimer", "Elimina", "Löschen")
+    PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp, glow = 0f, padding = 12.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    c.plato, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
+                val macros = listOfNotNull(
+                    c.proteinasG?.let { "P $it g" }, c.carbohidratosG?.let { "C $it g" }, c.grasasG?.let { "G $it g" }
+                )
+                Text(
+                    (listOf(c.hora) + macros).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(nf.format(c.kcal) + " kcal", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ambar)
+            Spacer(Modifier.width(8.dp))
+            BotonRedondo("×", borrar, onBorrar)
+        }
+    }
+}
+
+/**
+ * Tarjeta del panel "Hoy" (solo version completa), justo debajo de
+ * Hidratacion: kcal de hoy frente a la meta, barra y acceso a Comidas.
+ */
+@Composable
+fun ComidasTodayCard(onOpen: () -> Unit) {
+    val app = remember { PandaFitApplication.get() }
+    val entradas by app.comidas.entradas.collectAsStateWithLifecycle()
+    val meta by app.comidas.meta.collectAsStateWithLifecycle()
+    val ambar = PandaFitTheme.colors.calories
+    val nf = remember { NumberFormat.getIntegerInstance(Locale.getDefault()) }
+    val hoy = LocalDate.now().toString()
+    val deHoy = Comidas.deDia(entradas, hoy)
+    val kcal = deHoy.sumOf { it.kcal }
+    TodayCard(
+        icon = PandaGlyph.COMIDA,
+        accent = ambar,
+        title = Idioma.tr("Comidas", "Meals", "Refeições", "Repas", "Pasti", "Mahlzeiten"),
+        value = nf.format(kcal),
+        unit = "/ " + nf.format(meta),
+        subtitle = if (deHoy.isEmpty()) {
+            Idioma.tr("Nada apuntado hoy", "Nothing logged today", "Nada anotado hoje", "Rien de noté aujourd'hui", "Niente annotato oggi", "Heute nichts eingetragen")
+        } else {
+            "${deHoy.size} " + txtComidas() + " · " + (deHoy.last().plato.take(24))
+        },
+        subtitleRight = "kcal",
+        onClick = onOpen
+    ) {
+        BarraMeta(kcal, meta, ambar, Modifier.fillMaxWidth())
+        Spacer(Modifier.height(14.dp))
+        BotonTarjeta(
+            Idioma.tr("Añadir comida", "Add a meal", "Adicionar refeição", "Ajouter un repas", "Aggiungi pasto", "Mahlzeit hinzufügen"),
+            PandaGlyph.COMIDA, ambar, onOpen
+        )
     }
 }

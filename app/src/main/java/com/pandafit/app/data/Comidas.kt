@@ -32,8 +32,40 @@ data class Comida(
     val kcal: Int,
     val proteinasG: Int? = null,
     val carbohidratosG: Int? = null,
-    val grasasG: Int? = null
-)
+    val grasasG: Int? = null,
+    /** 0.2.7: nombre de [TipoComida] (null en las comidas antiguas: se deduce por la hora). */
+    val tipo: String? = null
+) {
+    /** Tipo guardado o, si falta, el que toca por la hora. */
+    fun tipoReal(): TipoComida =
+        tipo?.let { t -> TipoComida.entries.firstOrNull { it.name == t } }
+            ?: TipoComida.porHora(hora.substringBefore(':').toIntOrNull() ?: 12)
+}
+
+/** 0.2.7: momento del dia de cada comida. */
+enum class TipoComida {
+    DESAYUNO, ALMUERZO, MERIENDA, CENA;
+
+    fun nombre(): String = when (this) {
+        DESAYUNO -> Idioma.tr("Desayuno", "Breakfast", "Café da manhã", "Petit-déjeuner", "Colazione", "Frühstück")
+        ALMUERZO -> Idioma.tr("Almuerzo", "Lunch", "Almoço", "Déjeuner", "Pranzo", "Mittagessen")
+        MERIENDA -> Idioma.tr("Merienda", "Snack", "Lanche", "Goûter", "Merenda", "Snack")
+        CENA -> Idioma.tr("Cena", "Dinner", "Jantar", "Dîner", "Cena", "Abendessen")
+    }
+
+    companion object {
+        /** 4-10 desayuno, 11-15 almuerzo, 16-18 merienda, el resto cena. */
+        fun porHora(h: Int): TipoComida = when (h) {
+            in 4..10 -> DESAYUNO
+            in 11..15 -> ALMUERZO
+            in 16..18 -> MERIENDA
+            else -> CENA
+        }
+    }
+}
+
+/** 0.2.7: suma de macros de un dia (solo de las comidas que los traen). */
+data class MacrosDia(val proteinasG: Int, val carbohidratosG: Int, val grasasG: Int, val conMacros: Int)
 
 /** Lo que devuelve la IA al mirar la foto. */
 data class EstimacionComida(
@@ -53,6 +85,17 @@ class Comidas(context: Context) {
 
     /** Comidas apuntadas, de la mas antigua a la mas reciente. */
     val entradas: StateFlow<List<Comida>> = _entradas.asStateFlow()
+
+    private val _meta = MutableStateFlow(prefs.getInt(K_META, META_DEFECTO).coerceIn(META_MIN, META_MAX))
+
+    /** 0.2.7: meta diaria de kcal (la elige el usuario; entra en la copia). */
+    val meta: StateFlow<Int> = _meta.asStateFlow()
+
+    fun fijarMeta(kcal: Int) {
+        val v = kcal.coerceIn(META_MIN, META_MAX)
+        _meta.value = v
+        runCatching { prefs.edit().putInt(K_META, v).apply() }
+    }
 
     @Synchronized
     fun anadir(c: Comida) {
@@ -75,7 +118,25 @@ class Comidas(context: Context) {
 
     companion object {
         private const val K = "lista"
+        private const val K_META = "meta_kcal"
         const val MAX = 400
+        const val META_DEFECTO = 2000
+        const val META_MIN = 800
+        const val META_MAX = 6000
+
+        /** Platos distintos mas recientes (sin repetir nombre), para volver a apuntarlos en un toque. */
+        fun recientes(lista: List<Comida>, n: Int = 6): List<Comida> =
+            lista.sortedByDescending { it.id }.distinctBy { it.plato.trim().lowercase() }.take(n)
+
+        fun macrosDia(lista: List<Comida>, fecha: String): MacrosDia {
+            val d = deDia(lista, fecha)
+            return MacrosDia(
+                proteinasG = d.sumOf { it.proteinasG ?: 0 },
+                carbohidratosG = d.sumOf { it.carbohidratosG ?: 0 },
+                grasasG = d.sumOf { it.grasasG ?: 0 },
+                conMacros = d.count { it.proteinasG != null || it.carbohidratosG != null || it.grasasG != null }
+            )
+        }
 
         fun deDia(lista: List<Comida>, fecha: String): List<Comida> = lista.filter { it.fecha == fecha }
 

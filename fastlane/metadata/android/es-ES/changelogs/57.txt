@@ -1,0 +1,5 @@
+* Comidas renovada: ícono nuevo (bol con vapor) y tarjeta en Inicio justo debajo de Hidratación.
+* Anillo de kcal frente a una meta diaria que eliges y barras de proteínas, carbohidratos y grasas.
+* Cada comida se apunta como desayuno, almuerzo, merienda o cena (se elige solo por la hora).
+* «Repetir un plato»: vuelve a apuntar tus platos recientes en un toque.
+* Hoy agrupado por momento del día y días anteriores con una barra frente a la meta.

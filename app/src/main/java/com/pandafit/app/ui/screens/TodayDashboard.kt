@@ -118,7 +118,7 @@ data class AccionesHoy(
 
 /** Boton solido de la tarjeta: degradado del color, texto blanco, bien visible. */
 @Composable
-private fun BotonTarjeta(
+internal fun BotonTarjeta(
     texto: String,
     icon: PandaGlyph,
     accent: Color,

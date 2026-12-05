@@ -1,0 +1,5 @@
+* Meals redesigned: new icon (steaming bowl) and Home card right below Hydration.
+* Calorie ring against a daily goal you choose, plus protein, carbs and fat bars.
+* Each meal is logged as breakfast, lunch, snack or dinner (picked from the time of day).
+* "Repeat a dish": log your recent dishes again in one tap.
+* Today grouped by meal and previous days with a bar against the goal.

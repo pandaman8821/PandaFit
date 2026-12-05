@@ -370,16 +370,17 @@ fun HomeScreen(
                 onMas = { viewModel.addWater(1) }
             )
         }
+        // 0.2.5: comidas con foto + IA (solo version completa).
+        // 0.2.7: sube justo debajo de Hidratacion, con el estilo del panel "Hoy".
+        if (!com.pandafit.app.servicios.ServiciosSabor.LIBRE) {
+            item { ComidasTodayCard(onOpen = onOpenComidas) }
+        }
         item { HeartDayCard(dayLog, acciones) }
         item { ExerciseLinkCard(onOpenTraining = onOpenTraining) }
         // v26: medallas y retos de la semana.
         item { LogrosHomeCard(onOpen = onOpenLogros) }
         // 0.2.4: peso y medidas, exportar a CSV y copias automaticas.
         item { ExtrasHomeCard(onOpen = onOpenExtras) }
-        // 0.2.5: comidas con foto + IA (solo version completa).
-        if (!com.pandafit.app.servicios.ServiciosSabor.LIBRE) {
-            item { ComidasHomeCard(onOpen = onOpenComidas) }
-        }
         // 0.2.6: tu reloj (bateria, alertas de pulso y funciones en prueba).
         item { RelojHomeCard(onOpen = onOpenReloj) }
 

@@ -55,7 +55,7 @@ import kotlin.math.sin
 enum class PandaGlyph(internal val periodoMs: Int) {
     // Metricas
     PASOS(1400), SUENO(3200), PULSO(1100), PRESION(2600), OXIGENO(2400),
-    CURVA(2800), EJERCICIO(900), BATERIA(2400), RUTA(2000), CRONO(3000),
+    CURVA(2800), EJERCICIO(900), BATERIA(2400), RUTA(2000), CRONO(3000), COMIDA(2600),
     // Acciones / estado
     SINCRONIZAR(1800), RELOJ(1600), COMPARTIR(1800),
     // Barra inferior
@@ -111,6 +111,7 @@ fun PandaGlyphIcon(
                 PandaGlyph.BATERIA -> bateria(c, t)
                 PandaGlyph.RUTA -> ruta(c, t)
                 PandaGlyph.CRONO -> crono(c, t)
+                PandaGlyph.COMIDA -> comida(c, t)
                 PandaGlyph.SINCRONIZAR -> sincronizar(c, t)
                 PandaGlyph.RELOJ -> reloj(c, t)
                 PandaGlyph.COMPARTIR -> compartir(c, t)
@@ -386,6 +387,61 @@ private fun DrawScope.crono(c: Colores, t: Float) {
     val rad = (-90f + 360f * t) * PI.toFloat() / 180f
     drawLine(c.d, Offset(32f, 36f), Offset(32f + 14f * cos(rad), 36f + 14f * sin(rad)), 3f, StrokeCap.Round)
     drawCircle(c.d, 3f, Offset(32f, 36f))
+}
+
+/**
+ * 0.2.7: bol de comida caliente. Tres hilos de vapor suben ondulando y se
+ * desvanecen; la comida asoma por encima del borde con una hoja y semillas.
+ */
+private fun DrawScope.comida(c: Colores, t: Float) {
+    // Vapor: tres hilos desfasados que suben y se apagan.
+    for (i in 0..2) {
+        val f = (t + i / 3f) % 1f
+        val x = 22f + i * 10f
+        val sube = 7f * f
+        val vaiven = 2.2f * sin(2f * PI.toFloat() * (f + i * 0.3f))
+        val hilo = Path().apply {
+            moveTo(x, 21f - sube)
+            cubicTo(x - 4f + vaiven, 17f - sube, x + 4f + vaiven, 13f - sube, x + vaiven, 8f - sube)
+        }
+        drawPath(
+            hilo, c.p.copy(alpha = 0.9f * (1f - f) * (0.4f + 0.6f * (f * 4f).coerceAtMost(1f))),
+            style = Stroke(2.6f, cap = StrokeCap.Round)
+        )
+    }
+    // Comida que asoma (tono suave del color principal) con su hoja.
+    val suave = c.p.copy(alpha = 0.55f)
+    drawCircle(suave, 8.5f, Offset(23f, 33f))
+    drawCircle(suave, 10f, Offset(33f, 30f))
+    drawCircle(suave, 7.5f, Offset(43f, 33f))
+    val hoja = Path().apply {
+        moveTo(35f, 25f)
+        quadraticTo(41f, 17f, 48f, 21f)
+        quadraticTo(42f, 28f, 35f, 25f)
+        close()
+    }
+    drawPath(hoja, c.p)
+    drawLine(c.d.copy(alpha = 0.7f), Offset(36.5f, 24.5f), Offset(44f, 21.5f), 1.2f, StrokeCap.Round)
+    // Semillas que "saltan" un poco al ritmo del vapor.
+    val bote = 1.2f * onda(t)
+    drawCircle(c.p, 2.2f, Offset(26f, 28f - bote))
+    drawCircle(c.p, 1.8f, Offset(30f, 24.5f - bote * 0.6f))
+    // Bol: cuerpo, borde separado por una linea oscura y pie.
+    val bol = Path().apply {
+        moveTo(7f, 36f)
+        lineTo(57f, 36f)
+        cubicTo(57f, 49f, 46f, 56f, 32f, 56f)
+        cubicTo(18f, 56f, 7f, 49f, 7f, 36f)
+        close()
+    }
+    drawPath(bol, c.p)
+    drawRoundRect(c.p, topLeft = Offset(5f, 33f), size = Size(54f, 5.5f), cornerRadius = CornerRadius(2.75f, 2.75f))
+    drawLine(c.d, Offset(9f, 39.2f), Offset(55f, 39.2f), 1.6f, StrokeCap.Round)
+    drawRoundRect(c.p, topLeft = Offset(23f, 54.5f), size = Size(18f, 4.5f), cornerRadius = CornerRadius(2f, 2f))
+    // Franja decorativa del bol y brillo de cristal.
+    val franja = Path().apply { moveTo(15f, 46f); quadraticTo(32f, 51f, 49f, 46f) }
+    drawPath(franja, c.d.copy(alpha = 0.55f), style = Stroke(2.4f, cap = StrokeCap.Round))
+    drawOval(c.brillo, topLeft = Offset(12f, 41f), size = Size(5f, 8f))
 }
 
 // ============================================================================
