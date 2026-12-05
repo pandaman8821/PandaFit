@@ -1,0 +1,2 @@
+* Meals: intermittent fasting timer (14:10, 16:8 or 18:6). It notifies you when it ends and keeps your recent fasts.
+* Meals: today's menu with your AI. It suggests what's left today based on your calorie goal, protein and usual meals, and you log each dish in one tap.

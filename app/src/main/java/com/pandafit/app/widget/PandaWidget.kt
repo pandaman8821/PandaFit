@@ -69,13 +69,28 @@ class PandaWidget : AppWidgetProvider() {
                 val racha = Racha.calcular(app.preferences.cachedHistory.days, meta)
                 val sueno = app.bleManager.sleepFromBand.value?.dormidoMin?.takeIf { it > 0 }
                     ?: suenoAnoche(app.archivo.dias.value)
-                actualizar(context, pasos, meta, log.vasosAgua, app.preferences.waterGoalGlasses, racha, sueno)
+                // 0.2.10: comidas y balance de hoy (solo version completa).
+                val comida = if (com.pandafit.app.servicios.ServiciosSabor.LIBRE) null else {
+                    val b = app.balanceHoy()
+                    lineaComida(b.comido, b.balance)
+                }
+                actualizar(context, pasos, meta, log.vasosAgua, app.preferences.waterGoalGlasses, racha, sueno, comida)
                 // 0.2.4: tambien el widget pequeno 2x1.
                 PandaWidgetMini.actualizar(context, pasos, meta, log.vasosAgua, app.preferences.waterGoalGlasses)
             }
         }
 
-        fun actualizar(context: Context, pasos: Int, meta: Int, vasos: Int, metaAgua: Int, racha: Int, suenoMin: Int? = null) {
+        /** 0.2.10: texto de la linea de comidas del widget. null = no mostrar. Funcion pura. */
+        fun lineaComida(comido: Int, balance: Int): String? {
+            if (comido <= 0) return null
+            val nf = NumberFormat.getIntegerInstance()
+            return com.pandafit.app.ai.Idioma.tr("Comido", "Eaten", "Comido", "Mangé", "Mangiato", "Gegessen") + " " +
+                nf.format(comido) + " kcal · " +
+                com.pandafit.app.ai.Idioma.tr("balance", "balance", "saldo", "bilan", "bilancio", "Bilanz") + " " +
+                (if (balance > 0) "+" else "") + nf.format(balance)
+        }
+
+        fun actualizar(context: Context, pasos: Int, meta: Int, vasos: Int, metaAgua: Int, racha: Int, suenoMin: Int? = null, comida: String? = null) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val ids = manager.getAppWidgetIds(ComponentName(context, PandaWidget::class.java))
             if (ids.isEmpty()) return
@@ -94,6 +109,8 @@ class PandaWidget : AppWidgetProvider() {
                     if (suenoMin != null) context.getString(R.string.widget_sleep, suenoMin / 60, suenoMin % 60)
                     else context.getString(R.string.widget_sleep_none)
                 )
+                setTextViewText(R.id.widget_food, comida ?: "")
+                setViewVisibility(R.id.widget_food, if (comida != null) android.view.View.VISIBLE else android.view.View.GONE)
                 val abrir = PendingIntent.getActivity(
                     context, 0,
                     Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

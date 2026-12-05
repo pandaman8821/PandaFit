@@ -9,6 +9,8 @@ package com.pandafit.app.share
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.pandafit.app.data.Comida
+import com.pandafit.app.data.Medida
 import com.pandafit.app.data.ResumenDia
 import com.pandafit.app.data.model.WorkoutSession
 import java.io.File
@@ -50,6 +52,20 @@ object ExportarCsv {
                 )
             )
         }
+    }
+
+    /** 0.2.10: comidas apuntadas (una fila por comida). */
+    fun csvComidas(comidas: List<Comida>): String = buildString {
+        appendLine(linea("fecha", "hora", "momento", "plato", "kcal", "proteinasG", "carbohidratosG", "grasasG"))
+        comidas.sortedBy { it.id }.forEach { c ->
+            appendLine(linea(c.fecha, c.hora, c.tipoReal().name.lowercase(), c.plato, c.kcal, c.proteinasG, c.carbohidratosG, c.grasasG))
+        }
+    }
+
+    /** 0.2.10: peso y cintura por dia. */
+    fun csvPeso(medidas: List<Medida>): String = buildString {
+        appendLine(linea("fecha", "kg", "cinturaCm"))
+        medidas.sortedBy { it.fecha }.forEach { m -> appendLine(linea(m.fecha, dec(m.kg), m.cinturaCm?.let { dec(it) })) }
     }
 
     /** Guarda el CSV en cache/compartir/ y abre el selector para compartirlo. */

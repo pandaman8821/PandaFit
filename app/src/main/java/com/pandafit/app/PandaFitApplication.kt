@@ -76,6 +76,11 @@ class PandaFitApplication : Application() {
         com.pandafit.app.data.Recuperacion.deHoy(archivo.dias.value, workoutHistory.sesiones.value, preferences.sleepGoalHours)
     }.getOrNull()
 
+    /** 0.2.10: meta de proteina (g) con el ultimo peso apuntado o el del perfil. */
+    fun metaProteinaHoy(): Int = com.pandafit.app.data.Comidas.metaProteina(
+        peso.entradas.value.lastOrNull()?.kg ?: preferences.userWeightKg, comidas.factorProteina.value
+    )
+
     /**
      * 0.2.8: balance de hoy (comido - gastado hasta ahora). Pasos medidos o,
      * si no hay, los del archivo de hoy; entrenos de hoy del historial local.
@@ -201,7 +206,7 @@ class PandaFitApplication : Application() {
             val hoyTxt = java.time.LocalDate.now().toString()
             val comidasHoy = com.pandafit.app.data.Comidas.deDia(comidas.entradas.value, hoyTxt)
             // 0.2.8: la IA ve QUE comio (platos, momento, macros), su meta y el balance.
-            comidasHoy.takeIf { it.isNotEmpty() }?.let { appendLine(com.pandafit.app.data.Comidas.textoIa(comidasHoy, comidas.meta.value, balanceHoy())) }
+            comidasHoy.takeIf { it.isNotEmpty() }?.let { appendLine(com.pandafit.app.data.Comidas.textoIa(comidasHoy, comidas.meta.value, balanceHoy(), metaProteinaHoy())) }
             com.pandafit.app.data.Comidas.textoIaSemana(comidas.entradas.value, java.time.LocalDate.now())?.let { appendLine(it) }
             retosAmigos.retos.value.filterNot { com.pandafit.app.data.RetosAmigos.terminado(it.reto) }.take(3).forEach { g ->
                 val propio = com.pandafit.app.data.RetosAmigos.valor(g.reto, archivo.dias.value, workoutHistory.sesiones.value)

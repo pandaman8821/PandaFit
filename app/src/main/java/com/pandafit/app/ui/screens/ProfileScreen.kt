@@ -763,7 +763,11 @@ private fun TarjetaTusDatos(app: PandaFitApplication, lima: Color) {
                     com.pandafit.app.share.InformePdf.compartir(
                         context,
                         com.pandafit.app.share.InformePdf.Datos(
-                            app.archivo.dias.value, prefs.userAge, prefs.userWeightKg, prefs.stepGoal, prefs.sleepGoalHours
+                            app.archivo.dias.value, prefs.userAge, prefs.userWeightKg, prefs.stepGoal, prefs.sleepGoalHours,
+                            // 0.2.10: comidas y peso tambien en el informe.
+                            kcalComidas = app.comidas.entradas.value.groupBy { it.fecha }.mapValues { (_, l) -> l.sumOf { it.kcal } },
+                            metaKcal = app.comidas.meta.value,
+                            pesos = app.peso.entradas.value.associate { it.fecha to it.kg }
                         )
                     )
                 }.getOrElse { mensaje = context.getString(R.string.report_failed, it.message ?: ""); return@BotonLinea }

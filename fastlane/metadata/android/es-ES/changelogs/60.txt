@@ -1,0 +1,4 @@
+* Comidas: meta de proteína según tu peso (1,2 / 1,6 / 2,0 g por kg) con su barra.
+* Widget grande: muestra las kcal que comiste y el balance del día.
+* Extras: exporta tu peso y tus comidas a CSV. El informe PDF incluye comidas y peso.
+* Ventana de novedades: después de cada actualización te cuenta lo nuevo.

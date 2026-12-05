@@ -132,6 +132,8 @@ fun HomeScreen(
     val bandSleep by viewModel.bandSleep.collectAsStateWithLifecycle()
     val relojWearOs by viewModel.relojWearOs.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // 0.2.10: ventana de novedades (una vez despues de cada actualizacion).
+    NovedadesDialogo()
 
     // Registro BLE de los ultimos segundos, para poder ver QUE pasa sin adb/Logcat.
     var bleLogLines by remember { mutableStateOf(listOf<String>()) }

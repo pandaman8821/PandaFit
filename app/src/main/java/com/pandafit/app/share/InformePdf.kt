@@ -39,7 +39,12 @@ object InformePdf {
         val edad: Int,
         val pesoKg: Int,
         val metaPasos: Int,
-        val metaSueno: Float
+        val metaSueno: Float,
+        /** 0.2.10: kcal apuntadas por dia (fecha -> kcal) y su meta. */
+        val kcalComidas: Map<String, Int> = emptyMap(),
+        val metaKcal: Int = 0,
+        /** 0.2.10: registros de peso (fecha -> kg). */
+        val pesos: Map<String, Double> = emptyMap()
     )
 
     /** Clasificacion orientativa (AHA 2017); NO es un diagnostico. */
@@ -163,6 +168,26 @@ object InformePdf {
         val media = t("media", "average", "média", "moyenne", "media", "Schnitt")
         if (conSpo2.isNotEmpty()) fila(t("Oxígeno en sangre (SpO2)", "Blood oxygen (SpO2)", "Oxigênio no sangue (SpO2)", "Oxygène sanguin (SpO2)", "Ossigeno nel sangue (SpO2)", "Blutsauerstoff (SpO2)"),
             "$media ${conSpo2.map { it.spo2 }.average().roundToInt()} % · " + t("mínimo", "minimum", "mínimo", "minimum", "minimo", "Minimum") + " ${conSpo2.minOf { it.spo2 }} %")
+        // 0.2.10: comidas apuntadas y peso del periodo.
+        val diasKcal = datos.kcalComidas.filter { (f, k) -> k > 0 && runCatching { LocalDate.parse(f) }.getOrNull()?.let { it in desde..hoy } == true }
+        if (diasKcal.isNotEmpty()) {
+            val mk = diasKcal.values.average().roundToInt(); val nk = diasKcal.size; val metaK = datos.metaKcal
+            fila(t("Comidas apuntadas", "Logged meals", "Refeições anotadas", "Repas notés", "Pasti annotati", "Eingetragene Mahlzeiten"),
+                t("$media $mk kcal/día ($nk días, meta $metaK)", "$media $mk kcal/day ($nk days, goal $metaK)", "$media $mk kcal/dia ($nk dias, meta $metaK)",
+                    "$media $mk kcal/jour ($nk jours, objectif $metaK)", "$media $mk kcal/giorno ($nk giorni, obiettivo $metaK)", "$media $mk kcal/Tag ($nk Tage, Ziel $metaK)"))
+        }
+        val pesosPeriodo = datos.pesos.filterKeys { f -> runCatching { LocalDate.parse(f) }.getOrNull()?.let { it in desde..hoy } == true }.toSortedMap()
+        if (pesosPeriodo.isNotEmpty()) {
+            val p0 = pesosPeriodo.values.first(); val p1 = pesosPeriodo.values.last()
+            val cambio = p1 - p0
+            if (pesosPeriodo.size == 1) {
+                fila(t("Peso", "Weight", "Peso", "Poids", "Peso", "Gewicht"),
+                    "%.1f kg (".format(p0) + t("1 medida", "1 entry", "1 medida", "1 mesure", "1 misura", "1 Messung") + ")")
+            } else {
+                fila(t("Peso (primero → último)", "Weight (first → last)", "Peso (primeiro → último)", "Poids (premier → dernier)", "Peso (primo → ultimo)", "Gewicht (erstes → letztes)"),
+                    "%.1f → %.1f kg (%s%.1f kg)".format(p0, p1, if (cambio > 0) "+" else "", cambio))
+            }
+        }
         if (conPasos.isNotEmpty()) fila(t("Pasos al día", "Steps per day", "Passos por dia", "Pas par jour", "Passi al giorno", "Schritte pro Tag"),
             "$media ${conPasos.map { it.pasos }.average().roundToInt()} (" + t("meta", "goal", "meta", "objectif", "obiettivo", "Ziel") + " ${datos.metaPasos})")
         y += 14f
@@ -170,15 +195,18 @@ object InformePdf {
         // ---------------------------------------------------------- GRAFICAS
         val etiquetas = (0..29).map { desde.plusDays(it.toLong()) }
         val porFecha = dias.associateBy { it.fecha }
-        fun grafica(nombre: String, unidad: String, color: Int, referencia: Float?, valor: (ResumenDia) -> Float?, rango: ((ResumenDia) -> Pair<Float, Float>?)? = null) {
+        fun grafica(nombre: String, unidad: String, color: Int, referencia: Float?, valor: (ResumenDia) -> Float?, rango: ((ResumenDia) -> Pair<Float, Float>?)? = null, ajustarMin: Boolean = false) {
             asegurar(150f)
             c.drawText(nombre, MARGEN, y, seccion); y += 8f
             val izq = MARGEN + 28f; val der = ANCHO - MARGEN; val arriba = y + 6f; val abajo = y + 110f
             val vals = etiquetas.mapNotNull { porFecha[it.toString()]?.let(valor) }
             val altos = etiquetas.mapNotNull { porFecha[it.toString()]?.let { d -> rango?.invoke(d)?.second } }
             if (vals.isEmpty()) { c.drawText(t("Sin datos", "No data", "Sem dados", "Aucune donnée", "Nessun dato", "Keine Daten"), izq, arriba + 50f, sub); y = abajo + 26f; return }
-            val maxV = (listOfNotNull(vals.maxOrNull(), altos.maxOrNull(), referencia).max() * 1.1f).coerceAtLeast(1f)
-            val minV = 0f
+            // 0.3.1: el peso no empieza en 0 (si no, un cambio de 1-2 kg no se ve).
+            val minV = if (ajustarMin) ((vals.min() - 2f) / 2f).toInt() * 2f else 0f
+            val maxV = if (ajustarMin) ((vals.max() + 2f) / 2f).toInt() * 2f + 2f
+                else (listOfNotNull(vals.maxOrNull(), altos.maxOrNull(), referencia).max() * 1.1f).coerceAtLeast(1f)
+            fun fr(v: Float) = ((v - minV) / (maxV - minV)).coerceIn(0f, 1f)
             val eje = Paint().apply { this.color = Color.rgb(220, 222, 226); strokeWidth = 0.8f }
             listOf(0f, 0.5f, 1f).forEach { f ->
                 val yy = abajo - (abajo - arriba) * f
@@ -186,7 +214,7 @@ object InformePdf {
                 c.drawText("${(minV + (maxV - minV) * f).roundToInt()}", MARGEN - 4f, yy + 3f, sub)
             }
             referencia?.let { r ->
-                val yy = abajo - (abajo - arriba) * (r / maxV)
+                val yy = abajo - (abajo - arriba) * fr(r)
                 val p = Paint().apply { this.color = Color.rgb(200, 80, 80); strokeWidth = 1f; pathEffect = android.graphics.DashPathEffect(floatArrayOf(4f, 3f), 0f) }
                 c.drawLine(izq, yy, der, yy, p)
             }
@@ -197,11 +225,11 @@ object InformePdf {
                 val d = porFecha[f.toString()] ?: return@forEachIndexed
                 val x = izq + paso * i + paso / 2
                 rango?.invoke(d)?.let { (a, b) ->
-                    c.drawLine(x, abajo - (abajo - arriba) * (a / maxV), x, abajo - (abajo - arriba) * (b / maxV), linea)
+                    c.drawLine(x, abajo - (abajo - arriba) * fr(a), x, abajo - (abajo - arriba) * fr(b), linea)
                 }
                 val v = valor(d) ?: return@forEachIndexed
-                if (rango == null) c.drawRect(x - paso * 0.32f, abajo - (abajo - arriba) * (v / maxV), x + paso * 0.32f, abajo, barra)
-                else c.drawCircle(x, abajo - (abajo - arriba) * (v / maxV), 2.6f, barra)
+                if (rango == null) c.drawRect(x - paso * 0.32f, abajo - (abajo - arriba) * fr(v), x + paso * 0.32f, abajo, barra)
+                else c.drawCircle(x, abajo - (abajo - arriba) * fr(v), 2.6f, barra)
                 if (i % 5 == 0) c.drawText(f.format(corto), x - 8f, abajo + 12f, sub)
             }
             c.drawText(unidad, der - 40f, arriba - 2f, sub)
@@ -218,6 +246,16 @@ object InformePdf {
         grafica(t("Horas de sueño", "Hours of sleep", "Horas de sono", "Heures de sommeil", "Ore di sonno", "Schlafstunden"), "h", Color.rgb(140, 110, 230), datos.metaSueno,
             { d -> d.sueno?.dormidoMin?.takeIf { it > 0 }?.let { it / 60f } })
         grafica(t("Pasos", "Steps", "Passos", "Pas", "Passi", "Schritte"), t("pasos", "steps", "passos", "pas", "passi", "Schritte"), acento, datos.metaPasos.toFloat(), { d -> d.pasos.takeIf { it > 0 }?.toFloat() })
+        // 0.2.10: kcal apuntadas frente a la meta y peso.
+        if (datos.kcalComidas.isNotEmpty()) {
+            grafica(t("Kcal apuntadas en comidas", "Calories logged in meals", "Kcal anotadas em refeições", "Kcal notées dans les repas", "Kcal annotate nei pasti", "Eingetragene kcal"),
+                "kcal", Color.rgb(230, 150, 40), datos.metaKcal.takeIf { it > 0 }?.toFloat(),
+                { d -> datos.kcalComidas[d.fecha]?.takeIf { it > 0 }?.toFloat() })
+        }
+        if (datos.pesos.isNotEmpty()) {
+            grafica(t("Peso", "Weight", "Peso", "Poids", "Peso", "Gewicht"), "kg", Color.rgb(70, 150, 220), null,
+                { d -> datos.pesos[d.fecha]?.toFloat() }, { d -> datos.pesos[d.fecha]?.let { it.toFloat() to it.toFloat() } }, ajustarMin = true)
+        }
 
         // ------------------------------------------- TABLA DE PRESIONES
         if (presiones.isNotEmpty()) {

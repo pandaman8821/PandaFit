@@ -91,6 +91,19 @@ class Comidas(context: Context) {
     /** 0.2.7: meta diaria de kcal (la elige el usuario; entra en la copia). */
     val meta: StateFlow<Int> = _meta.asStateFlow()
 
+    private val _factorProteina = MutableStateFlow(
+        prefs.getFloat(K_PROTEINA, PROTEINA_DEFECTO).takeIf { it in FACTORES_PROTEINA } ?: PROTEINA_DEFECTO
+    )
+
+    /** 0.2.10: gramos de proteina por kg de peso (1,2 / 1,6 / 2,0). */
+    val factorProteina: StateFlow<Float> = _factorProteina.asStateFlow()
+
+    fun fijarFactorProteina(f: Float) {
+        if (f !in FACTORES_PROTEINA) return
+        _factorProteina.value = f
+        runCatching { prefs.edit().putFloat(K_PROTEINA, f).apply() }
+    }
+
     fun fijarMeta(kcal: Int) {
         val v = kcal.coerceIn(META_MIN, META_MAX)
         _meta.value = v
@@ -119,6 +132,13 @@ class Comidas(context: Context) {
     companion object {
         private const val K = "lista"
         private const val K_META = "meta_kcal"
+        private const val K_PROTEINA = "proteina_g_kg"
+        const val PROTEINA_DEFECTO = 1.6f
+        val FACTORES_PROTEINA = listOf(1.2f, 1.6f, 2.0f)
+
+        /** Meta diaria de proteina en gramos para [pesoKg] con [factor] g/kg. */
+        fun metaProteina(pesoKg: Number, factor: Float): Int =
+            (pesoKg.toDouble() * factor).roundToInt().coerceIn(20, 400)
         const val MAX = 400
         const val META_DEFECTO = 2000
         const val META_MIN = 800
@@ -143,13 +163,14 @@ class Comidas(context: Context) {
         fun kcalDia(lista: List<Comida>, fecha: String): Int = deDia(lista, fecha).sumOf { it.kcal }
 
         /** 0.2.8: comidas de hoy para la IA (en espanol: es contexto interno, no se muestra). */
-        fun textoIa(hoy: List<Comida>, meta: Int, balance: Balance?): String = buildString {
+        fun textoIa(hoy: List<Comida>, meta: Int, balance: Balance?, metaProteinaG: Int? = null): String = buildString {
             val m = MacrosDia(
                 hoy.sumOf { it.proteinasG ?: 0 }, hoy.sumOf { it.carbohidratosG ?: 0 }, hoy.sumOf { it.grasasG ?: 0 },
                 hoy.count { it.proteinasG != null || it.carbohidratosG != null || it.grasasG != null }
             )
             append("Comidas apuntadas hoy (estimaciones): ${hoy.sumOf { it.kcal }} de una meta de $meta kcal")
             if (m.conMacros > 0) append("; macros de las que los tienen: proteínas ${m.proteinasG} g, carbohidratos ${m.carbohidratosG} g, grasas ${m.grasasG} g")
+            metaProteinaG?.let { append("; su meta de proteína es $it g al día") }
             appendLine(".")
             TipoComida.entries.forEach { t ->
                 val de = hoy.filter { it.tipoReal() == t }

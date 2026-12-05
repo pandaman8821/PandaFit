@@ -114,4 +114,15 @@
         android:layout_marginTop="4dp"
         android:textColor="#FFB39DFF"
         android:textSize="13sp" />
+
+    <!-- 0.2.10: kcal comidas y balance de hoy (solo version completa). -->
+    <TextView
+        android:id="@+id/widget_food"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:maxLines="1"
+        android:textColor="#FFFF9F43"
+        android:textSize="12sp"
+        android:visibility="gone" />
 </LinearLayout>

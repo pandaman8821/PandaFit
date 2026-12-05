@@ -1,0 +1,2 @@
+* Comidas: temporizador de ayuno intermitente (14:10, 16:8 o 18:6). Te avisa cuando termina y guarda tus últimos ayunos.
+* Comidas: menú del día con tu IA. Propone lo que te falta hoy según tu meta de kcal, tu proteína y lo que sueles comer, y cada plato se apunta con un toque.

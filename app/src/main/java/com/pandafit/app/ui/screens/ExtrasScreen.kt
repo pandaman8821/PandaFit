@@ -345,6 +345,36 @@ fun ExtrasScreen(onBack: () -> Unit) {
                                 accent = tokens.heart
                             )
                         }
+                        // 0.2.10: peso y comidas (comidas solo en la version completa).
+                        val comidasCsv = app.comidas.entradas.value
+                        val sinDatos = Idioma.tr(
+                            "Todavía no hay nada apuntado.", "Nothing logged yet.", "Ainda não há nada anotado.",
+                            "Rien de noté pour l'instant.", "Ancora niente annotato.", "Noch nichts eingetragen."
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            PandaGlassPill(
+                                text = Idioma.tr("Peso", "Weight", "Peso", "Poids", "Peso", "Gewicht") + " (${entradas.size})",
+                                onClick = {
+                                    avisoCsv = if (entradas.isEmpty()) sinDatos else
+                                        runCatching { ExportarCsv.compartir(ctx, "PandaFit-peso.csv", ExportarCsv.csvPeso(entradas)) }
+                                            .exceptionOrNull()?.let { errorCsv + ": " + (it.message ?: "") }
+                                },
+                                modifier = Modifier.weight(1f),
+                                accent = tokens.distance
+                            )
+                            if (!com.pandafit.app.servicios.ServiciosSabor.LIBRE) {
+                                PandaGlassPill(
+                                    text = Idioma.tr("Comidas", "Meals", "Refeições", "Repas", "Pasti", "Mahlzeiten") + " (${comidasCsv.size})",
+                                    onClick = {
+                                        avisoCsv = if (comidasCsv.isEmpty()) sinDatos else
+                                            runCatching { ExportarCsv.compartir(ctx, "PandaFit-comidas.csv", ExportarCsv.csvComidas(comidasCsv)) }
+                                                .exceptionOrNull()?.let { errorCsv + ": " + (it.message ?: "") }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    accent = PandaFitTheme.colors.calories
+                                )
+                            }
+                        }
                         avisoCsv?.let {
                             Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

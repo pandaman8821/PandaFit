@@ -255,6 +255,8 @@ class PandaFitBackgroundService : Service() {
                             // 0.2.8: recordatorios de comida (solo version completa).
                             if (!com.pandafit.app.servicios.ServiciosSabor.LIBRE) {
                                 com.pandafit.app.data.RecordatoriosComida.revisar(this@PandaFitBackgroundService, app.comidas.entradas.value)
+                                // 0.3.1: aviso al terminar el ayuno.
+                                com.pandafit.app.data.Ayuno.revisar(this@PandaFitBackgroundService)
                             }
                             // v26: resumen del dia al archivo (logros, sueno semanal, PDF, copia).
                             app.archivarHoy()

@@ -1,0 +1,162 @@
+// ============================================================================
+//  Panda Fit - Novedades.kt
+//  0.2.10: LO NUEVO DE CADA VERSION. Al abrir la app despues de actualizar se
+//  muestra una ventana con las novedades de las versiones que aun no viste
+//  (como mucho las 3 ultimas). En una instalacion nueva no sale nada.
+//  Cada vez que se publique una version, se anade aqui su entrada.
+// ============================================================================
+package com.pandafit.app.data
+
+import android.content.Context
+import com.pandafit.app.ai.Idioma
+
+data class Novedad(
+    val versionCode: Int,
+    val versionName: String,
+    /** Puntos en el idioma del telefono; (texto, soloVersionCompleta). */
+    val puntos: () -> List<Pair<String, Boolean>>
+)
+
+object Novedades {
+
+    private const val PREFS = "panda_novedades"
+    private const val K_VISTA = "ultima_version_vista"
+
+    val LISTA: List<Novedad> = listOf(
+        Novedad(61, "0.3.1") {
+            listOf(
+                Idioma.tr(
+                    "Ayuno intermitente (14:10, 16:8 o 18:6) con aviso al terminar, en Comidas.",
+                    "Intermittent fasting (14:10, 16:8 or 18:6) with a notice when it ends, in Meals.",
+                    "Jejum intermitente (14:10, 16:8 ou 18:6) com aviso ao terminar, em Refeições.",
+                    "Jeûne intermittent (14:10, 16:8 ou 18:6) avec alerte à la fin, dans Repas.",
+                    "Digiuno intermittente (14:10, 16:8 o 18:6) con avviso alla fine, in Pasti.",
+                    "Intervallfasten (14:10, 16:8 oder 18:6) mit Hinweis am Ende, unter Mahlzeiten."
+                ) to true,
+                Idioma.tr(
+                    "Menú del día con la IA: te propone lo que falta hoy y lo apuntas con un toque.",
+                    "Today's menu with AI: it suggests what's left today and you log it in one tap.",
+                    "Cardápio do dia com IA: sugere o que falta hoje e você anota com um toque.",
+                    "Menu du jour avec l'IA : il propose ce qui reste et tu le notes en un geste.",
+                    "Menù del giorno con l'IA: propone ciò che manca e lo annoti con un tocco.",
+                    "Tagesmenü mit KI: schlägt vor, was heute fehlt, und du trägst es mit einem Tipp ein."
+                ) to true
+            )
+        },
+        Novedad(60, "0.2.10") {
+            listOf(
+                Idioma.tr(
+                    "Meta de proteína según tu peso (1,2 / 1,6 / 2,0 g por kg) en Comidas.",
+                    "Protein goal based on your weight (1.2 / 1.6 / 2.0 g per kg) in Meals.",
+                    "Meta de proteína pelo seu peso (1,2 / 1,6 / 2,0 g por kg) em Refeições.",
+                    "Objectif de protéines selon ton poids (1,2 / 1,6 / 2,0 g par kg) dans Repas.",
+                    "Obiettivo di proteine in base al peso (1,2 / 1,6 / 2,0 g per kg) in Pasti.",
+                    "Eiweißziel nach deinem Gewicht (1,2 / 1,6 / 2,0 g pro kg) unter Mahlzeiten."
+                ) to true,
+                Idioma.tr(
+                    "El widget grande muestra las kcal comidas y el balance del día.",
+                    "The large widget shows calories eaten and the day's balance.",
+                    "O widget grande mostra as kcal comidas e o saldo do dia.",
+                    "Le grand widget affiche les kcal mangées et le bilan du jour.",
+                    "Il widget grande mostra le kcal mangiate e il bilancio del giorno.",
+                    "Das große Widget zeigt gegessene kcal und die Tagesbilanz."
+                ) to true,
+                Idioma.tr(
+                    "Exporta tu peso (y tus comidas) a CSV en Extras; el informe PDF ya incluye comidas y peso.",
+                    "Export your weight (and meals) to CSV in Extras; the PDF report now includes meals and weight.",
+                    "Exporte seu peso (e refeições) para CSV em Extras; o relatório PDF agora inclui refeições e peso.",
+                    "Exporte ton poids (et tes repas) en CSV dans Extras ; le rapport PDF inclut repas et poids.",
+                    "Esporta peso (e pasti) in CSV in Extra; il referto PDF ora include pasti e peso.",
+                    "Exportiere Gewicht (und Mahlzeiten) als CSV unter Extras; der PDF-Bericht enthält jetzt beides."
+                ) to false,
+                Idioma.tr(
+                    "Esta ventana: te cuenta lo nuevo después de cada actualización.",
+                    "This window: it tells you what's new after each update.",
+                    "Esta janela: mostra o que há de novo após cada atualização.",
+                    "Cette fenêtre : elle te montre les nouveautés après chaque mise à jour.",
+                    "Questa finestra: ti mostra le novità dopo ogni aggiornamento.",
+                    "Dieses Fenster: Es zeigt dir nach jedem Update, was neu ist."
+                ) to false
+            )
+        },
+        Novedad(59, "0.2.9") {
+            listOf(
+                Idioma.tr(
+                    "Escanea el código de barras de un producto y se rellenan las kcal y los macros (Open Food Facts).",
+                    "Scan a product's barcode and the kcal and macros fill in (Open Food Facts).",
+                    "Escaneie o código de barras e as kcal e macros se preenchem (Open Food Facts).",
+                    "Scanne le code-barres d'un produit : kcal et macros se remplissent (Open Food Facts).",
+                    "Scansiona il codice a barre: kcal e macro si compilano da soli (Open Food Facts).",
+                    "Scanne den Barcode und kcal und Makros werden ausgefüllt (Open Food Facts)."
+                ) to true,
+                Idioma.tr(
+                    "Health Connect recibe también tus comidas y tu peso (vuelve a activar el envío en Perfil).",
+                    "Health Connect now also gets your meals and weight (turn sending on again in Profile).",
+                    "O Health Connect também recebe refeições e peso (reative o envio no Perfil).",
+                    "Health Connect reçoit aussi tes repas et ton poids (réactive l'envoi dans Profil).",
+                    "Health Connect riceve anche pasti e peso (riattiva l'invio nel Profilo).",
+                    "Health Connect bekommt jetzt auch Mahlzeiten und Gewicht (Senden im Profil neu aktivieren)."
+                ) to false
+            )
+        },
+        Novedad(58, "0.2.8") {
+            listOf(
+                Idioma.tr(
+                    "Balance del día: lo que comiste menos lo que gastaste hasta ahora.",
+                    "Daily balance: what you ate minus what you've burned so far.",
+                    "Saldo do dia: o que você comeu menos o que gastou até agora.",
+                    "Bilan du jour : ce que tu as mangé moins ce que tu as dépensé.",
+                    "Bilancio del giorno: quello che hai mangiato meno quello che hai consumato.",
+                    "Tagesbilanz: Gegessenes minus bisher Verbrauchtes."
+                ) to true,
+                Idioma.tr(
+                    "Recordatorios de comida y la IA ve lo que comiste.",
+                    "Meal reminders, and the AI sees what you ate.",
+                    "Lembretes de refeição e a IA vê o que você comeu.",
+                    "Rappels de repas, et l'IA voit ce que tu as mangé.",
+                    "Promemoria dei pasti e l'IA vede cosa hai mangiato.",
+                    "Essens-Erinnerungen, und die KI sieht, was du gegessen hast."
+                ) to true,
+                Idioma.tr(
+                    "Registro de errores en Extras para copiarlo si algo falla.",
+                    "Error log in Extras to copy if something fails.",
+                    "Registro de erros em Extras para copiar se algo falhar.",
+                    "Journal des erreurs dans Extras à copier en cas de souci.",
+                    "Registro errori in Extra da copiare se qualcosa non va.",
+                    "Fehlerprotokoll unter Extras zum Kopieren, wenn etwas schiefgeht."
+                ) to false
+            )
+        }
+    )
+
+    /** Versiones con novedades sin ver (la mas nueva primero, como mucho [max]). Funcion pura. */
+    fun pendientes(ultimaVista: Int, actual: Int, max: Int = 3): List<Novedad> =
+        LISTA.filter { it.versionCode in (ultimaVista + 1)..actual }.sortedByDescending { it.versionCode }.take(max)
+
+    fun ultimaVista(c: Context): Int = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(K_VISTA, -1)
+
+    fun marcarVista(c: Context, versionCode: Int) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(K_VISTA, versionCode).apply()
+    }
+
+    /**
+     * Que mostrar al abrir. En una instalacion nueva (nunca se guardo nada y la
+     * app no se ha actualizado) no se muestra nada y se marca como vista.
+     */
+    fun alAbrir(c: Context, actual: Int): List<Novedad> {
+        val vista = ultimaVista(c)
+        if (vista < 0) {
+            val esActualizacion = runCatching {
+                val info = c.packageManager.getPackageInfo(c.packageName, 0)
+                info.lastUpdateTime > info.firstInstallTime
+            }.getOrDefault(false)
+            if (!esActualizacion) {
+                marcarVista(c, actual)
+                return emptyList()
+            }
+            // Venia de una version sin esta ventana: se ensenan las ultimas novedades.
+            return pendientes(0, actual)
+        }
+        return pendientes(vista, actual)
+    }
+}

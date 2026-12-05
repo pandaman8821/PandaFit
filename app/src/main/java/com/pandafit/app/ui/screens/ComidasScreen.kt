@@ -110,6 +110,7 @@ fun ComidasScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val entradas by app.comidas.entradas.collectAsStateWithLifecycle()
     val meta by app.comidas.meta.collectAsStateWithLifecycle()
+    val factorProteina by app.comidas.factorProteina.collectAsStateWithLifecycle()
     val lima = MaterialTheme.colorScheme.primary
     val tokens = PandaFitTheme.colors
     val ambar = tokens.calories
@@ -345,7 +346,10 @@ fun ComidasScreen(onBack: () -> Unit) {
                     macros = macros,
                     nf = nf,
                     balance = app.balanceHoy(),
-                    onMeta = { app.comidas.fijarMeta(it) }
+                    onMeta = { app.comidas.fijarMeta(it) },
+                    factorProteina = factorProteina,
+                    metaProteina = Comidas.metaProteina(app.peso.entradas.value.lastOrNull()?.kg ?: app.preferences.userWeightKg, factorProteina),
+                    onFactorProteina = { app.comidas.fijarFactorProteina(it) }
                 )
             }
 
@@ -576,6 +580,12 @@ fun ComidasScreen(onBack: () -> Unit) {
                 }
             }
 
+            // ------------------------------------------------------------ 0.3.1: MENU Y AYUNO
+            item {
+                MenuDiaCard(Comidas.metaProteina(app.peso.entradas.value.lastOrNull()?.kg ?: app.preferences.userWeightKg, factorProteina))
+            }
+            item { AyunoCard() }
+
             // ------------------------------------------------------------ RECORDATORIOS
             item {
                 PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, glow = 0f, padding = 16.dp) {
@@ -656,7 +666,10 @@ private fun ResumenKcal(
     macros: com.pandafit.app.data.MacrosDia,
     nf: NumberFormat,
     balance: com.pandafit.app.data.Balance,
-    onMeta: (Int) -> Unit
+    onMeta: (Int) -> Unit,
+    factorProteina: Float,
+    metaProteina: Int,
+    onFactorProteina: (Float) -> Unit
 ) {
     val ambar = PandaFitTheme.colors.calories
     val pasado = kcal > meta
@@ -713,6 +726,8 @@ private fun ResumenKcal(
             }
             // 0.2.8: balance del dia (comido - gastado hasta ahora).
             FilaBalance(balance, nf)
+            // 0.2.10: proteina del dia frente a la meta segun tu peso.
+            MetaProteina(macros.proteinasG, metaProteina, factorProteina, onFactorProteina)
             // Macros del dia.
             if (macros.conMacros > 0) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -829,6 +844,41 @@ private fun CifraBalance(nombre: String, valor: String, color: Color, modifier: 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(nombre, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
+    }
+}
+
+@Composable
+private fun MetaProteina(gramos: Int, meta: Int, factor: Float, onFactor: (Float) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                Idioma.tr("Proteína", "Protein", "Proteína", "Protéines", "Proteine", "Eiweiß"),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
+            )
+            Text("$gramos / $meta g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = COLOR_PROTEINA)
+        }
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            if (gramos > 0) {
+                Box(Modifier.fillMaxWidth((gramos.toFloat() / meta).coerceIn(0.03f, 1f)).height(8.dp).clip(CircleShape).background(COLOR_PROTEINA))
+            }
+        }
+        // 0.3.1: la etiqueta va encima; en la misma fila el tercer boton no cabia.
+        Text(
+            Idioma.tr("Meta por kg de peso:", "Goal per kg of weight:", "Meta por kg de peso:", "Objectif par kg :", "Obiettivo per kg:", "Ziel pro kg:"),
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Comidas.FACTORES_PROTEINA.forEach { f ->
+                PandaGlassPill(
+                    text = String.format(Locale.getDefault(), "%.1f g", f),
+                    onClick = { onFactor(f) },
+                    modifier = Modifier.weight(1f),
+                    selected = f == factor,
+                    accent = COLOR_PROTEINA
+                )
+            }
+        }
     }
 }
 

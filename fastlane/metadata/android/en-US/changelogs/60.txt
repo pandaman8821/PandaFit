@@ -1,0 +1,4 @@
+* Meals: protein goal based on your weight (1.2 / 1.6 / 2.0 g per kg) with its own bar.
+* Large widget: shows the calories you ate and the day's balance.
+* Extras: export your weight and meals to CSV. The PDF report now includes meals and weight.
+* What's new window: after each update it tells you what changed.
