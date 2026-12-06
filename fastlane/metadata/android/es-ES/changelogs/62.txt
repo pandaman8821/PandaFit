@@ -1,0 +1,6 @@
+* Inicio: resumen de hoy arriba (pasos, sueño, agua y kcal). Toca una cifra para ir a su tarjeta.
+* Inicio: "Personalizar Inicio" para ordenar y ocultar tarjetas.
+* El diagnóstico BLE pasa a "Tu reloj". "Banda OK" ahora en verde.
+* Confeti cuando cumples tu meta de pasos, de agua o un ayuno.
+* Mensajes con el panda cuando aún no hay datos y barras de carga más claras.
+* Duraciones con un solo formato (7 h 05 min), acentos corregidos y barra inferior más limpia.

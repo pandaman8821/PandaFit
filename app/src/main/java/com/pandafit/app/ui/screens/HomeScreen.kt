@@ -114,6 +114,7 @@ import com.pandafit.app.viewmodel.FirebaseHealthViewModel
 import com.pandafit.app.viewmodel.PandaUiState
 import java.time.LocalTime
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -134,17 +135,6 @@ fun HomeScreen(
     val context = LocalContext.current
     // 0.2.10: ventana de novedades (una vez despues de cada actualizacion).
     NovedadesDialogo()
-
-    // Registro BLE de los ultimos segundos, para poder ver QUE pasa sin adb/Logcat.
-    var bleLogLines by remember { mutableStateOf(listOf<String>()) }
-    var showDiagnostic by remember { mutableStateOf(false) }
-    var diagnosticText by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) {
-        viewModel.bleLogs().collect { linea ->
-            // Se guardan 30 para el informe; en pantalla solo se ven los 6 ultimos.
-            bleLogLines = (bleLogLines + linea).takeLast(30)
-        }
-    }
 
     // Permiso de escaneo BLE: se pide al pulsar "Conectar banda".
     val blePermissionLauncher = rememberLauncherForActivityResult(
@@ -175,8 +165,63 @@ fun HomeScreen(
     }
 
     val tokens = PandaFitTheme.colors
+    val app = remember { com.pandafit.app.PandaFitApplication.get() }
+    // 0.3.2: el registro BLE se recoge desde que se abre la app (se ve en "Tu reloj").
+    remember { RegistroBle.iniciar(com.pandafit.app.PandaFitApplication.get()); 0 }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val cfg by com.pandafit.app.data.TarjetasInicio.config(context).collectAsStateWithLifecycle()
+    var personalizar by remember { mutableStateOf(false) }
+    val comidasLista by app.comidas.entradas.collectAsStateWithLifecycle()
+    val metaKcal by app.comidas.meta.collectAsStateWithLifecycle()
+    val libre = com.pandafit.app.servicios.ServiciosSabor.LIBRE
+
+    // ------------------------------------------- 0.3.2: CELEBRAR METAS (1 vez al dia)
+    LaunchedEffect(state.today.steps, state.today.stepGoal, state.usingRealData) {
+        if (state.usingRealData && state.today.stepGoal > 0 && state.today.steps >= state.today.stepGoal) {
+            com.pandafit.app.ui.components.Celebraciones.unaVez(
+                context, "pasos",
+                com.pandafit.app.ai.Idioma.tr("¡Meta de pasos cumplida!", "Step goal reached!", "Meta de passos batida!",
+                    "Objectif de pas atteint !", "Obiettivo passi raggiunto!", "Schrittziel geschafft!")
+            )
+        }
+    }
+    LaunchedEffect(dayLog.vasosAgua) {
+        if (viewModel.waterGoal > 0 && dayLog.vasosAgua >= viewModel.waterGoal) {
+            com.pandafit.app.ui.components.Celebraciones.unaVez(
+                context, "agua",
+                com.pandafit.app.ai.Idioma.tr("¡Meta de agua cumplida!", "Water goal reached!", "Meta de água batida!",
+                    "Objectif d'eau atteint !", "Obiettivo acqua raggiunto!", "Trinkziel geschafft!")
+            )
+        }
+    }
+
+    // ------------------------------------------------------ PANEL "HOY"
+    // Cada tarjeta tiene SU boton; sin pulsera, el boton es "Conectar pulsera".
+    val acciones = AccionesHoy(
+        conectado = state.bleState == BleState.CONNECTED,
+        onConnect = { connectBand() },
+        onSyncBand = viewModel::syncBand,
+        onReadSleep = viewModel::readBandSleep,
+        onMeasureHeart = viewModel::measureHeartRate,
+        onMeasureSpo2 = viewModel::measureSpo2,
+        onMeasureBp = viewModel::measureBloodPressure
+    )
+    // 0.3.2: las tarjetas van en el orden que elija el usuario (Personalizar Inicio).
+    val tarjetas = (cfg?.visibles ?: com.pandafit.app.data.TarjetasInicio.leerOrden(null, libre))
+        .filter { it != com.pandafit.app.data.TarjetaInicio.CONSEJO || state.report.insights.isNotEmpty() }
+    // Elementos fijos antes de las tarjetas: cabecera, resumen, pulsera (+ aviso Wear OS).
+    val fijos = 3 + (if (relojWearOs != null) 1 else 0)
+    val irA: (com.pandafit.app.data.TarjetaInicio) -> Unit = { t ->
+        val i = tarjetas.indexOf(t)
+        if (i >= 0) scope.launch { listState.animateScrollToItem(fijos + i) }
+    }
+    val hoyIso = java.time.LocalDate.now().toString()
+    val suenoMin = bandSleep?.dormidoMin
+        ?: state.today.sleepHours.takeIf { it > 0 && state.usingRealData }?.let { (it * 60).toInt() }
 
     LazyColumn(
+        state = listState,
         // statusBarsPadding: la app dibuja de borde a borde y la cabecera
         // ("Martes..." / "Hoy") quedaba debajo del reloj y la camara.
         modifier = Modifier
@@ -186,14 +231,24 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // ---------------------------------------------------------- CABECERA
-        item { HomeHeader(state, syncMessage) }
-        // 0.0.3: el tiempo y la ciudad, con consejo para entrenar hoy.
-        item { ClimaCard() }
+        item(key = "cabecera") { HomeHeader(state, syncMessage) }
+
+        // ------------------------------------------- 0.3.2: RESUMEN DE HOY
+        item(key = "resumen") {
+            ResumenHoyCard(
+                pasos = state.today.steps, metaPasos = state.today.stepGoal,
+                suenoMin = suenoMin,
+                vasos = dayLog.vasosAgua, metaVasos = viewModel.waterGoal,
+                kcal = if (libre) null else com.pandafit.app.data.Comidas.kcalDia(comidasLista, hoyIso),
+                metaKcal = metaKcal,
+                pulso = state.vitals.heartRate.takeIf { it > 0 } ?: dayLog.ultimoPulso?.valor,
+                onIr = irA,
+                onComidas = onOpenComidas
+            )
+        }
 
         // ------------------------------------------------------ CONECTIVIDAD
-        // Arriba del todo: es lo primero que hay que tener bien (la pulsera
-        // alimenta todas las tarjetas del panel "Hoy").
-        item {
+        item(key = "conexion") {
             ConnectionCard(
                 state = state,
                 presion = dayLog.presion,
@@ -203,16 +258,14 @@ fun HomeScreen(
                 onSelectDevice = viewModel::connectDevice,
                 onMeasureNow = viewModel::requestMeasurement,
                 onSyncBand = viewModel::syncBand,
-                onShowDiagnostic = {
-                    diagnosticText = viewModel.bleDiagnostics()
-                    showDiagnostic = true
-                }
+                // 0.3.2: el diagnostico Bluetooth vive ahora en "Tu reloj".
+                onShowDiagnostic = onOpenReloj
             )
         }
 
         // ------------------------- 0.1.10: AVISO RELOJ WEAR OS -> HEALTH CONNECT
         relojWearOs?.let { nombre ->
-            item {
+            item(key = "wearos") {
                 AvisoWearOsCard(
                     nombre = nombre,
                     hcConcedido = state.healthConnectGranted,
@@ -226,277 +279,142 @@ fun HomeScreen(
             }
         }
 
-        // ------------------------------- REGISTRO BLE (diagnostico en pantalla)
-        if (bleLogLines.isNotEmpty()) {
-            item {
-                PandaGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    glowAccent = MaterialTheme.colorScheme.primary,
-                    glow = 0.14f
-                ) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(R.string.ble_log_title),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            PandaGlassPill(
-                                text = stringResource(R.string.ble_diag),
-                                accent = MaterialTheme.colorScheme.primary,
-                                onClick = {
-                                    diagnosticText = viewModel.bleDiagnostics()
-                                    showDiagnostic = true
-                                }
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        bleLogLines.takeLast(6).forEach { linea ->
-                            Text(
-                                text = "\u2022 $linea",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // -------------------------------------------------- DIAGNOSTICO BLE
-        if (showDiagnostic) {
-            item {
-                PandaGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    glowAccent = MaterialTheme.colorScheme.tertiary,
-                    glow = 0.26f
-                ) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(R.string.ble_diag),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                text = stringResource(R.string.ai_close),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.clickable { showDiagnostic = false }
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        // El informe incluye los ultimos mensajes de la banda.
-                        val informe = buildString {
-                            append(diagnosticText.trimEnd())
-                            if (bleLogLines.isNotEmpty()) {
-                                appendLine()
-                                appendLine()
-                                appendLine("ULTIMOS MENSAJES:")
-                                bleLogLines.forEach { appendLine("- $it") }
-                            }
-                        }
-                        // Botones para sacar el informe de la app: antes era
-                        // texto fijo y no habia forma de copiarlo ni enviarlo.
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PandaGlassPill(
-                                text = stringResource(R.string.ble_diag_copy),
-                                icon = Icons.Filled.ContentCopy,
-                                selected = true,
-                                accent = MaterialTheme.colorScheme.primary,
-                                onClick = {
-                                    val clip = context.getSystemService(ClipboardManager::class.java)
-                                    clip?.setPrimaryClip(ClipData.newPlainText("PandaFit BLE", informe))
-                                    Toast.makeText(context, R.string.ble_diag_copied, Toast.LENGTH_SHORT).show()
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                            PandaGlassPill(
-                                text = stringResource(R.string.ble_diag_share),
-                                icon = Icons.Filled.Share,
-                                selected = true,
-                                accent = MaterialTheme.colorScheme.tertiary,
-                                onClick = {
-                                    val envio = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_SUBJECT, "PandaFit - Diagnostico BLE")
-                                        putExtra(Intent.EXTRA_TEXT, informe)
-                                    }
-                                    runCatching {
-                                        context.startActivity(Intent.createChooser(envio, null))
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        SelectionContainer {
-                            Text(
-                                text = informe,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // ------------------------------------------------------ PANEL "HOY"
-        // Tarjetas de cristal con ficha de icono flotante y grafica propia.
-        // Cada tarjeta tiene SU boton; sin pulsera, el boton es "Conectar pulsera".
-        val acciones = AccionesHoy(
-            conectado = state.bleState == BleState.CONNECTED,
-            onConnect = { connectBand() },
-            onSyncBand = viewModel::syncBand,
-            onReadSleep = viewModel::readBandSleep,
-            onMeasureHeart = viewModel::measureHeartRate,
-            onMeasureSpo2 = viewModel::measureSpo2,
-            onMeasureBp = viewModel::measureBloodPressure
-        )
-        // 0.2.5: recuperacion de hoy (sueno + pulso en reposo + esfuerzo de ayer).
-        item { RecuperacionCard() }
-        item { StepsTodayCard(state, dayLog, acciones) }
-        item { SleepTodayCard(state, bandSleep, metaHoras = 8, acciones = acciones) }
-        item { HeartZonesCard(state, dayLog, edad = viewModel.userAge, acciones = acciones) }
-        item { BloodPressureCard(log = dayLog, acciones = acciones) }
-        item { Spo2TodayCard(state, dayLog, acciones) }
-        item {
-            WaterTodayCard(
-                vasos = dayLog.vasosAgua,
-                meta = viewModel.waterGoal,
-                onMenos = { viewModel.addWater(-1) },
-                onMas = { viewModel.addWater(1) }
-            )
-        }
-        // 0.2.5: comidas con foto + IA (solo version completa).
-        // 0.2.7: sube justo debajo de Hidratacion, con el estilo del panel "Hoy".
-        if (!com.pandafit.app.servicios.ServiciosSabor.LIBRE) {
-            item { ComidasTodayCard(onOpen = onOpenComidas) }
-        }
-        item { HeartDayCard(dayLog, acciones) }
-        item { ExerciseLinkCard(onOpenTraining = onOpenTraining) }
-        // v26: medallas y retos de la semana.
-        item { LogrosHomeCard(onOpen = onOpenLogros) }
-        // 0.2.4: peso y medidas, exportar a CSV y copias automaticas.
-        item { ExtrasHomeCard(onOpen = onOpenExtras) }
-        // 0.2.6: tu reloj (bateria, alertas de pulso y funciones en prueba).
-        item { RelojHomeCard(onOpen = onOpenReloj) }
-
-        // ---------------------------------------- COMPARTIR MIS RESULTADOS
-        // Crea una imagen con las cifras de hoy y abre el menu de Android
-        // (Instagram, WhatsApp, Facebook, X...). Solo cifras, nada personal.
-        item {
-            ShareResultsButton {
-                val sueno = bandSleep?.let { "${it.dormidoMin / 60}h ${it.dormidoMin % 60}m" }
-                    ?: state.today.sleepHours.takeIf { it > 0 && state.usingRealData }
-                        ?.let { "${it.toInt()}h ${((it - it.toInt()) * 60).toInt()}m" }
-                val pulso = state.vitals.heartRate.takeIf { it > 0 } ?: dayLog.ultimoPulso?.valor
-                com.pandafit.app.share.CompartirResultados.compartir(
-                    context,
-                    com.pandafit.app.share.CompartirResultados.Datos(
-                        pasos = state.today.steps,
-                        metaPasos = state.today.stepGoal,
-                        distanciaKm = state.today.distanceKm,
-                        kcal = state.today.caloriesKcal,
-                        sueno = sueno,
-                        pulso = pulso,
-                        presion = dayLog.presion?.let { "${it.sistolica}/${it.diastolica}" },
-                        spo2 = dayLog.spo2?.valor ?: state.vitals.spo2.takeIf { it > 0 }
+        tarjetas.forEach { t ->
+            item(key = t.name) {
+                when (t) {
+                    com.pandafit.app.data.TarjetaInicio.CLIMA -> ClimaCard()
+                    com.pandafit.app.data.TarjetaInicio.RECUPERACION -> RecuperacionCard()
+                    com.pandafit.app.data.TarjetaInicio.PASOS -> StepsTodayCard(state, dayLog, acciones)
+                    com.pandafit.app.data.TarjetaInicio.SUENO -> SleepTodayCard(state, bandSleep, metaHoras = 8, acciones = acciones)
+                    com.pandafit.app.data.TarjetaInicio.ZONAS -> HeartZonesCard(state, dayLog, edad = viewModel.userAge, acciones = acciones)
+                    com.pandafit.app.data.TarjetaInicio.PRESION -> BloodPressureCard(log = dayLog, acciones = acciones)
+                    com.pandafit.app.data.TarjetaInicio.SPO2 -> Spo2TodayCard(state, dayLog, acciones)
+                    com.pandafit.app.data.TarjetaInicio.AGUA -> WaterTodayCard(
+                        vasos = dayLog.vasosAgua,
+                        meta = viewModel.waterGoal,
+                        onMenos = { viewModel.addWater(-1) },
+                        onMas = { viewModel.addWater(1) }
                     )
-                )
-            }
-        }
-
-        // ------------------------------------- ASISTENTE IA + SINCRONIZAR
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PandaBigGlassButton(
-                    text = stringResource(R.string.action_ai_assistant),
-                    subtitle = stringResource(R.string.action_ai_assistant_sub),
-                    glyph = PandaGlyph.IA,
-                    accent = MaterialTheme.colorScheme.tertiary,
-                    height = 84.dp,
-                    onClick = onOpenAssistant
-                )
-                PandaBigGlassButton(
-                    text = stringResource(R.string.action_sync_now),
-                    subtitle = stringResource(R.string.profile_cloud_sub),
-                    glyph = PandaGlyph.SINCRONIZAR,
-                    accent = tokens.distance,
-                    height = 76.dp,
-                    onClick = { viewModel.syncNow() }
-                )
-            }
-        }
-
-        // -------------------------------------------------- HEALTH CONNECT
-        item {
-            HealthConnectCard(
-                available = state.healthConnectAvailable,
-                granted = state.healthConnectGranted,
-                onConnect = {
-                    val helper = viewModel.healthConnectHelper()
-                    if (helper.isAvailable()) {
-                        healthConnectLauncher.launch(helper.readPermissions)
-                    } else {
-                        onOpenHealth()
-                    }
-                }
-            )
-        }
-
-        // -------------------------------------------------- CONSEJO LOCAL
-        if (state.report.insights.isNotEmpty()) {
-            item {
-                PandaGlassCard(
-                    glowAccent = MaterialTheme.colorScheme.secondary,
-                    glow = 0.28f
-                ) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = "\uD83E\uDDE0", fontSize = 20.sp)
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = stringResource(R.string.home_score_title, state.report.score),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    com.pandafit.app.data.TarjetaInicio.COMIDAS -> if (!libre) ComidasTodayCard(onOpen = onOpenComidas)
+                    com.pandafit.app.data.TarjetaInicio.PULSO_DIA -> HeartDayCard(dayLog, acciones)
+                    com.pandafit.app.data.TarjetaInicio.EJERCICIO -> ExerciseLinkCard(onOpenTraining = onOpenTraining)
+                    com.pandafit.app.data.TarjetaInicio.LOGROS -> LogrosHomeCard(onOpen = onOpenLogros)
+                    com.pandafit.app.data.TarjetaInicio.EXTRAS -> ExtrasHomeCard(onOpen = onOpenExtras)
+                    com.pandafit.app.data.TarjetaInicio.RELOJ -> RelojHomeCard(onOpen = onOpenReloj)
+                    // Crea una imagen con las cifras de hoy y abre el menu de Android. Solo cifras, nada personal.
+                    com.pandafit.app.data.TarjetaInicio.COMPARTIR -> ShareResultsButton {
+                        val pulso = state.vitals.heartRate.takeIf { it > 0 } ?: dayLog.ultimoPulso?.valor
+                        com.pandafit.app.share.CompartirResultados.compartir(
+                            context,
+                            com.pandafit.app.share.CompartirResultados.Datos(
+                                pasos = state.today.steps,
+                                metaPasos = state.today.stepGoal,
+                                distanciaKm = state.today.distanceKm,
+                                kcal = state.today.caloriesKcal,
+                                sueno = suenoMin?.let { com.pandafit.app.data.Formato.horasMin(it) },
+                                pulso = pulso,
+                                presion = dayLog.presion?.let { "${it.sistolica}/${it.diastolica}" },
+                                spo2 = dayLog.spo2?.valor ?: state.vitals.spo2.takeIf { it > 0 }
                             )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        state.report.insights.take(3).forEach { insight ->
-                            PandaDataRow(
-                                label = insight.title,
-                                value = if (insight.severity >= 1) "!" else "\u2713",
-                                accent = when (insight.severity) {
-                                    2 -> MaterialTheme.colorScheme.error
-                                    1 -> MaterialTheme.colorScheme.tertiary
-                                    else -> MaterialTheme.colorScheme.secondary
-                                }
-                            )
-                            Text(
-                                text = insight.recommendation.ifBlank { insight.detail },
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 18.dp, bottom = 6.dp)
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        PandaGlassPill(
-                            text = stringResource(R.string.home_ask_plan),
-                            icon = Icons.Outlined.AutoAwesome,
-                            accent = MaterialTheme.colorScheme.tertiary,
-                            onClick = onOpenAssistant
                         )
                     }
+                    com.pandafit.app.data.TarjetaInicio.ASISTENTE -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PandaBigGlassButton(
+                            text = stringResource(R.string.action_ai_assistant),
+                            subtitle = stringResource(R.string.action_ai_assistant_sub),
+                            glyph = PandaGlyph.IA,
+                            accent = MaterialTheme.colorScheme.tertiary,
+                            height = 84.dp,
+                            onClick = onOpenAssistant
+                        )
+                        PandaBigGlassButton(
+                            text = stringResource(R.string.action_sync_now),
+                            subtitle = stringResource(R.string.profile_cloud_sub),
+                            glyph = PandaGlyph.SINCRONIZAR,
+                            accent = tokens.distance,
+                            height = 76.dp,
+                            onClick = { viewModel.syncNow() }
+                        )
+                    }
+                    com.pandafit.app.data.TarjetaInicio.HEALTH_CONNECT -> HealthConnectCard(
+                        available = state.healthConnectAvailable,
+                        granted = state.healthConnectGranted,
+                        onConnect = {
+                            val helper = viewModel.healthConnectHelper()
+                            if (helper.isAvailable()) {
+                                healthConnectLauncher.launch(helper.readPermissions)
+                            } else {
+                                onOpenHealth()
+                            }
+                        }
+                    )
+                    com.pandafit.app.data.TarjetaInicio.CONSEJO -> ConsejoLocalCard(state, onOpenAssistant)
                 }
             }
         }
 
-        item { PandaPrivacyBanner(text = com.pandafit.app.ai.PromptBuilder.PRIVACY_NOTICE) }
+        // ------------------------------------------ 0.3.2: PERSONALIZAR INICIO
+        item(key = "personalizar") {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                PandaGlassPill(
+                    text = com.pandafit.app.ai.Idioma.tr("Personalizar Inicio", "Customize Home", "Personalizar Início",
+                        "Personnaliser l'accueil", "Personalizza Home", "Startseite anpassen"),
+                    onClick = { personalizar = true }
+                )
+            }
+        }
+
+        item(key = "privacidad") { PandaPrivacyBanner(text = com.pandafit.app.ai.PromptBuilder.PRIVACY_NOTICE) }
+    }
+
+    if (personalizar) {
+        PersonalizarInicioDialogo(onCerrar = { personalizar = false })
+    }
+}
+
+/** Consejos del motor local (puntuacion + 3 avisos). */
+@Composable
+private fun ConsejoLocalCard(state: PandaUiState, onOpenAssistant: () -> Unit) {
+    PandaGlassCard(
+        glowAccent = MaterialTheme.colorScheme.secondary,
+        glow = 0.28f
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = "\uD83E\uDDE0", fontSize = 20.sp)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.home_score_title, state.report.score),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            state.report.insights.take(3).forEach { insight ->
+                PandaDataRow(
+                    label = insight.title,
+                    value = if (insight.severity >= 1) "!" else "\u2713",
+                    accent = when (insight.severity) {
+                        2 -> MaterialTheme.colorScheme.error
+                        1 -> MaterialTheme.colorScheme.tertiary
+                        else -> MaterialTheme.colorScheme.secondary
+                    }
+                )
+                Text(
+                    text = insight.recommendation.ifBlank { insight.detail },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 18.dp, bottom = 6.dp)
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            PandaGlassPill(
+                text = stringResource(R.string.home_ask_plan),
+                icon = Icons.Outlined.AutoAwesome,
+                accent = MaterialTheme.colorScheme.tertiary,
+                onClick = onOpenAssistant
+            )
+        }
     }
 }
 
@@ -582,10 +500,11 @@ private fun HomeHeader(state: PandaUiState, syncMessage: String) {
             if (etiqueta != null) {
                 StatusChip(
                     text = etiqueta,
+                    // 0.3.2: "Banda OK" en verde lima (antes rojizo, parecia un error).
                     accent = if (state.bleState == BleState.CONNECTED) {
-                        MaterialTheme.colorScheme.secondary
-                    } else {
                         MaterialTheme.colorScheme.primary
+                    } else {
+                        PandaFitTheme.colors.distance
                     }
                 )
                 Spacer(Modifier.height(6.dp))

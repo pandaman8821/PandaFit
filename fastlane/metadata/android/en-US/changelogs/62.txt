@@ -1,0 +1,6 @@
+* Home: today's summary at the top (steps, sleep, water and kcal). Tap a number to jump to its card.
+* Home: "Customize Home" to reorder and hide cards.
+* BLE diagnostics moved to "Your watch". "Band OK" is now green.
+* Confetti when you reach your step or water goal or finish a fast.
+* Panda messages when there's no data yet and clearer loading placeholders.
+* One duration format everywhere (7 h 05 min), fixed Spanish accents and a cleaner bottom bar.

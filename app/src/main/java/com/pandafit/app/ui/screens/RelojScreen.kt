@@ -222,6 +222,9 @@ fun RelojScreen(onBack: () -> Unit) {
                 }
             }
 
+            // 0.3.2: registro y diagnostico BLE (antes estaban en Inicio).
+            item { DiagnosticoBleCard() }
+
             // ------------------------------------------------------------ FUNCIONES EN PRUEBA
             item {
                 PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24.dp, glow = 0f, padding = 16.dp) {

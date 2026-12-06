@@ -27,12 +27,12 @@
     <string name="home_steps_today">PASOS DE HOY</string>
     <string name="home_goal_label">Meta %1$d</string>
     <string name="home_steps_unit">pasos</string>
-    <string name="home_km_unit">kilometros</string>
+    <string name="home_km_unit">kilómetros</string>
     <string name="home_kcal_unit">kcal activas</string>
     <string name="home_steps_left_unit">pasos para la meta</string>
     <string name="home_goal_done">Meta cumplida. Excelente trabajo \uD83C\uDF89</string>
     <string name="home_goal_close">Vas muy bien: un paseo corto y la cierras.</string>
-    <string name="home_goal_start">Empieza suave: 10 minutos de caminata cambian el dia.</string>
+    <string name="home_goal_start">Empieza suave: 10 minutos de caminata cambian el día.</string>
     <string name="home_score_title">TU PUNTUACION PANDA: %1$d/100</string>
     <string name="home_ask_plan">Pedir un plan al asistente</string>
     <string name="home_connect">Buscar</string>
@@ -41,10 +41,10 @@
     <string name="home_tap_to_connect">TOCA PARA CONECTAR</string>
     <string name="home_device_connect">Conectar</string>
     <string name="today_title">Hoy</string>
-    <string name="today_not_measured">Sin medir todavia</string>
+    <string name="today_not_measured">Sin medir todavía</string>
     <string name="today_steps">Pasos</string>
     <string name="today_steps_goal">Meta %1$s</string>
-    <string name="today_steps_chart_hint">La grafica por horas se va llenando mientras caminas.</string>
+    <string name="today_steps_chart_hint">La gráfica por horas se va llenando mientras caminas.</string>
     <string name="today_minutes">min</string>
     <string name="today_sleep">Sueño</string>
     <string name="today_sleep_goal">Meta %1$d h</string>
@@ -54,26 +54,26 @@
     <string name="today_sleep_deep">Profundo</string>
     <string name="today_sleep_light">Ligero</string>
     <string name="today_sleep_awake">Despierto</string>
-    <string name="today_hr">Ritmo cardiaco</string>
+    <string name="today_hr">Ritmo cardíaco</string>
     <string name="today_hr_zones">Zonas (edad %1$d)</string>
     <string name="today_zone_1">Ligero</string>
     <string name="today_zone_2">Quema grasa</string>
     <string name="today_zone_3">Aerobica</string>
     <string name="today_zone_4">Anaerobica</string>
-    <string name="today_zone_5">Maximo</string>
-    <string name="today_bp">Presion arterial</string>
+    <string name="today_zone_5">Máximo</string>
+    <string name="today_bp">Presión arterial</string>
     <string name="today_bp_unit">mmHg</string>
     <string name="today_bp_normal">Normal</string>
     <string name="today_bp_elevated">Elevada</string>
     <string name="today_bp_high">Alta</string>
-    <string name="today_bp_hint">Mide la presion con el reloj o pulsa Medir.</string>
+    <string name="today_bp_hint">Mide la presión con el reloj o pulsa Medir.</string>
     <string name="share_button">Compartir mis resultados</string>
     <string name="widget_title">Panda Fit · Hoy</string>
     <string name="widget_description">Tus pasos de hoy, la meta, el agua y tu racha.</string>
     <string name="widget_goal">de %1$s</string>
     <string name="widget_water">Agua %1$d / %2$d vasos</string>
     <string name="notif_week_title">Tu semana en Panda Fit</string>
-    <string name="notif_week_text">Media de %1$s pasos al dia. Meta cumplida %2$d de %3$d dias y %4$d entrenamientos.</string>
+    <string name="notif_week_text">Media de %1$s pasos al día. Meta cumplida %2$d de %3$d días y %4$d entrenamientos.</string>
     <string name="notif_sleep_title">Pronto es hora de dormir</string>
     <string name="notif_sleep_text">Acuestate sobre las %1$s para cumplir tu meta de sueño (sueles despertar a las %2$s).</string>
     <string name="training_week_title">Esta semana</string>
@@ -81,13 +81,13 @@
     <string name="training_history">Historial</string>
     <string name="notif_water_title">Hora de beber agua</string>
     <string name="notif_water_text">Llevas %1$d de %2$d vasos. Un vaso ahora te ayuda a rendir mejor.</string>
-    <string name="water_title">Hidratacion</string>
+    <string name="water_title">Hidratación</string>
     <string name="water_glass_size">vasos de 250 ml</string>
     <string name="water_add">Añadir un vaso</string>
     <string name="water_remove">Quitar un vaso</string>
     <string name="water_done">Meta de agua cumplida</string>
     <string name="profile_weight_title">Peso</string>
-    <string name="profile_weight_note">Solo se usa para estimar las kcal de tus entrenamientos. Queda en el telefono.</string>
+    <string name="profile_weight_note">Solo se usa para estimar las kcal de tus entrenamientos. Queda en el teléfono.</string>
     <string name="notif_channel_activity">Avisos de actividad</string>
     <string name="notif_goal_title">¡Meta cumplida! 🎉</string>
     <string name="notif_goal_text">Llevas %1$s pasos hoy. ¡Buen trabajo!</string>
@@ -100,12 +100,12 @@
     <string name="profile_body">Tu cuerpo</string>
     <string name="profile_age_title">Edad</string>
     <string name="profile_age_unit">años</string>
-    <string name="profile_per_day">al dia</string>
+    <string name="profile_per_day">al día</string>
     <string name="profile_hours_night">h por noche</string>
-    <string name="profile_key_where">La clave se cambia en la pantalla IA, boton de ajustes. Se guarda cifrada solo en este telefono.</string>
-    <string name="health_last_7_days">Ultimos 7 dias</string>
-    <string name="health_goal_days">Dias con meta</string>
-    <string name="health_score_hint">Se calcula con tus pasos, sueño, pulso y oxigeno de la semana.</string>
+    <string name="profile_key_where">La clave se cambia en la pantalla IA, botón de ajustes. Se guarda cifrada solo en este teléfono.</string>
+    <string name="health_last_7_days">Últimos 7 días</string>
+    <string name="health_goal_days">Días con meta</string>
+    <string name="health_score_hint">Se calcula con tus pasos, sueño, pulso y oxígeno de la semana.</string>
     <string name="health_chart_avg_goal">Media %1$s  ·  Meta %2$s</string>
     <string name="health_sev_high">Atencion</string>
     <string name="health_sev_mid">Aviso</string>
@@ -113,32 +113,32 @@
     <string name="ai_settings">Ajustes de la IA</string>
     <string name="ai_dictate">Dictar por voz</string>
     <string name="ai_dictate_prompt">Habla, te escucho</string>
-    <string name="ai_dictate_unavailable">Este telefono no tiene reconocimiento de voz</string>
+    <string name="ai_dictate_unavailable">Este teléfono no tiene reconocimiento de voz</string>
     <string name="ai_suggestions_title">Prueba a preguntarme</string>
     <string name="training_live">En curso</string>
     <string name="training_route">Recorrido</string>
     <string name="training_route_hint">El recorrido se dibuja mientras te mueves con el GPS activo.</string>
-    <string name="training_kcal_note">Kcal estimadas segun la actividad, el tiempo y tu peso (Perfil).</string>
-    <string name="profile_age_note">Solo se usa para calcular tus zonas de pulso (220 - edad). Queda en el telefono.</string>
+    <string name="training_kcal_note">Kcal estimadas según la actividad, el tiempo y tu peso (Perfil).</string>
+    <string name="profile_age_note">Solo se usa para calcular tus zonas de pulso (220 - edad). Queda en el teléfono.</string>
     <string name="share_title">Compartir mis resultados</string>
     <string name="share_text">Hoy llevo %1$s pasos con Panda Fit 🐼 #PandaFit</string>
     <string name="share_footer">Hecho con Panda Fit</string>
     <string name="today_connect_band">Conectar pulsera</string>
     <string name="today_sleep_read_disabled">El sueño se lee del reloj cada hora de 6:00 a 13:00 hasta que te levantas, y queda guardado en Panda Fit, aunque el reloj luego muestre 0.</string>
     <string name="today_measure_hr">Medir pulso</string>
-    <string name="today_measure_bp">Medir presion</string>
-    <string name="today_measure_spo2">Medir oxigeno</string>
-    <string name="today_spo2">Oxigeno en sangre</string>
+    <string name="today_measure_bp">Medir presión</string>
+    <string name="today_measure_spo2">Medir oxígeno</string>
+    <string name="today_spo2">Oxígeno en sangre</string>
     <string name="today_spo2_range">Normal 95-100%</string>
-    <string name="today_hr_day">Pulso del dia</string>
+    <string name="today_hr_day">Pulso del día</string>
     <string name="today_hr_day_avg">Promedio</string>
     <string name="today_hr_day_hint">La curva aparece cuando la pulsera mide tu pulso.</string>
     <string name="today_exercise">Registros de ejercicio</string>
     <string name="today_exercise_sub">Ver y empezar entrenamientos</string>
     <string name="ble_diag_copy">Copiar</string>
     <string name="ble_diag_share">Compartir</string>
-    <string name="ble_diag_copied">Diagnostico copiado</string>
-    <string name="home_battery_unit">bateria</string>
+    <string name="ble_diag_copied">Diagnóstico copiado</string>
+    <string name="home_battery_unit">batería</string>
     <string name="home_ble_wake_hint">Acerca la pulsera y toca su pantalla para despertarla. Cierra la app DaFit si esta abierta.</string>
     <string name="home_ble_connected">Banda conectada</string>
     <string name="home_ble_scanning">Buscando bandas\u2026</string>
@@ -146,7 +146,7 @@
     <string name="home_ble_reconnecting">Reconectando\u2026</string>
     <string name="home_ble_error">Bluetooth no disponible</string>
     <string name="home_ble_disconnected">Sin banda conectada</string>
-    <string name="home_ble_hint">Pulso y oxigeno en tiempo real</string>
+    <string name="home_ble_hint">Pulso y oxígeno en tiempo real</string>
     <string name="home_hc_connected">Datos reales de salud activos</string>
     <string name="home_hc_available">Conecta tus datos reales (pasos, sueño, pulso)</string>
     <string name="home_hc_unavailable">No disponible en este dispositivo</string>
@@ -156,7 +156,7 @@
     <string name="metric_steps">Pasos</string>
     <string name="metric_sleep">Sueño</string>
     <string name="metric_heart_rate">Pulso</string>
-    <string name="metric_spo2">Oxigeno</string>
+    <string name="metric_spo2">Oxígeno</string>
     <string name="metric_hours">horas</string>
     <string name="metric_ppm">ppm</string>
 
@@ -172,8 +172,8 @@
     <string name="training_stop">Terminar</string>
     <string name="training_gps_waiting">Esperando señal GPS\u2026</string>
     <string name="training_last_session">ULTIMA SESION</string>
-    <string name="training_duration">Duracion</string>
-    <string name="training_saved_note">Guardada en el telefono y sincronizada con Firebase.</string>
+    <string name="training_duration">Duración</string>
+    <string name="training_saved_note">Guardada en el teléfono y sincronizada con Firebase.</string>
     <string name="training_background_note">El servicio en segundo plano sigue midiendo aunque apagues la pantalla.</string>
 
     <!-- ============================ BLE / CONEXION =========================== -->
@@ -182,7 +182,7 @@
     <string name="hc_title">Health Connect</string>
 
     <!-- ================================ SALUD ================================ -->
-    <string name="health_week">Ultimos 7 dias</string>
+    <string name="health_week">Últimos 7 días</string>
     <string name="health_steps_by_day">PASOS POR DIA</string>
     <string name="health_sleep_by_night">SUEÑO POR NOCHE (h)</string>
     <string name="health_resting_hr_chart">PULSO EN REPOSO (ppm)</string>
@@ -191,17 +191,17 @@
     <string name="health_avg_sleep">Media de sueño</string>
     <string name="health_avg_spo2">Media de SpO2</string>
     <string name="health_score">Puntuacion Panda</string>
-    <string name="health_smart_analysis">Analisis inteligente</string>
+    <string name="health_smart_analysis">Análisis inteligente</string>
     <string name="health_today_label">hoy</string>
-    <string name="health_privacy_note">Los datos de salud se analizan en tu telefono. Solo las cifras agregadas se sincronizan con tu cuenta anonima de Firebase.</string>
+    <string name="health_privacy_note">Los datos de salud se analizan en tu teléfono. Solo las cifras agregadas se sincronizan con tu cuenta anónima de Firebase.</string>
 
     <!-- ============================ ASISTENTE IA ============================= -->
     <string name="ai_title">Asistente IA Fitness</string>
     <string name="ai_api_key_save">Guardar cifrada</string>
-    <string name="ai_validate">Probar conexion con la IA</string>
+    <string name="ai_validate">Probar conexión con la IA</string>
     <string name="ai_delete_key">Borrar</string>
     <string name="ai_close">cerrar</string>
-    <string name="ai_privacy_body">Solo se envian datos agregados y anonimos (pasos, sueño, pulso, calorias). Nunca se envian nombre, correo, telefono, ubicacion exacta ni identificadores.</string>
+    <string name="ai_privacy_body">Solo se envían datos agregados y anónimos (pasos, sueño, pulso, calorías). Nunca se envían nombre, correo, teléfono, ubicación exacta ni identificadores.</string>
     <string name="ai_thinking">Pensando\u2026</string>
     <string name="ai_local_engine">Motor local (sin enviar datos)</string>
     <string name="ai_no_key_short">Sin API Key de la IA</string>
@@ -210,7 +210,7 @@
     <string name="ai_chip_motivation">Motivame para hoy</string>
     <string name="ai_chip_sleep">Mejora mi sueño</string>
     <string name="ai_chip_nutrition">Ideas de comidas</string>
-    <string name="ai_chip_heart">Como va mi corazon</string>
+    <string name="ai_chip_heart">Cómo va mi corazón</string>
     <string name="ai_show_context">Ver contexto</string>
     <string name="ai_hide_context">Ocultar contexto</string>
     <string name="ai_context_title">DATOS AGREGADOS QUE VERIA GEMINI</string>
@@ -227,12 +227,12 @@
 
     <!-- =============================== PERFIL ================================ -->
     <string name="profile_title">Perfil</string>
-    <string name="profile_mode_hint">Ajusta el calculo de calorias, distancia y metas.</string>
+    <string name="profile_mode_hint">Ajusta el cálculo de calorías, distancia y metas.</string>
     <string name="profile_mode_man">Hombre</string>
     <string name="profile_mode_woman">Mujer</string>
     <string name="profile_goals">Tus metas</string>
     <string name="profile_data_cloud">Datos y nube</string>
-    <string name="profile_cloud">Sincronizacion en la nube</string>
+    <string name="profile_cloud">Sincronización en la nube</string>
     <string name="profile_cloud_sub">Firestore guarda tus cifras aunque se caiga el Bluetooth</string>
     <string name="profile_ai_privacy">Asistente IA y privacidad</string>
     <string name="profile_api_key_none">sin configurar</string>
@@ -266,17 +266,17 @@
     <string name="cd_send">Enviar</string>
     <!-- ============================== PLURALES =============================== -->
     <plurals name="home_streak">
-        <item quantity="one">Racha de %1$d dia</item>
-        <item quantity="many">Racha de %1$d dias</item>
-        <item quantity="other">Racha de %1$d dias</item>
+        <item quantity="one">Racha de %1$d día</item>
+        <item quantity="many">Racha de %1$d días</item>
+        <item quantity="other">Racha de %1$d días</item>
     </plurals>
     <plurals name="home_ble_devices_near">
         <item quantity="one">%1$d dispositivo cerca</item>
         <item quantity="other">%1$d dispositivos cerca</item>
     </plurals>
     <plurals name="ai_plan_summary">
-        <item quantity="one">%1$d dia/semana \u2022 %2$d min \u2022 nivel %3$s</item>
-        <item quantity="other">%1$d dias/semana \u2022 %2$d min \u2022 nivel %3$s</item>
+        <item quantity="one">%1$d día/semana \u2022 %2$d min \u2022 nivel %3$s</item>
+        <item quantity="other">%1$d días/semana \u2022 %2$d min \u2022 nivel %3$s</item>
     </plurals>
     <plurals name="notif_workout_text">
         <item quantity="one">Entrenando \u2022 %1$d paso \u2022 %2$d ppm \u2022 SpO2 %3$d%%</item>
@@ -294,5 +294,5 @@
     <string name="ai_key_none_provider">Sin clave guardada para %1$s</string>
     <string name="band_sync">Sincronizar banda</string>
     <string name="ble_log_title">ULTIMOS MENSAJES DE LA BANDA</string>
-    <string name="ble_diag">Diagnostico BLE</string>
+    <string name="ble_diag">Diagnóstico BLE</string>
 </resources>

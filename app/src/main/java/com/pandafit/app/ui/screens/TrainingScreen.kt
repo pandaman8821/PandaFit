@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pandafit.app.R
+import com.pandafit.app.ai.Idioma
 import com.pandafit.app.data.model.TrackPoint
 import com.pandafit.app.ui.components.PandaGlassCard
 import com.pandafit.app.ui.components.PandaGlassPill
@@ -416,6 +417,21 @@ fun TrainingScreen(
                 }
                 items(anteriores, key = { it.id.ifBlank { it.startedAt.toString() } }) { s ->
                     FilaHistorial(s)
+                }
+            } else if (historial.isEmpty()) {
+                // 0.3.2: estado vacio con el panda.
+                item(key = "historial-vacio") {
+                    com.pandafit.app.ui.components.EstadoVacio(
+                        titulo = Idioma.tr("Tu primer entrenamiento te espera", "Your first workout awaits", "Seu primeiro treino te espera", "Ton premier entraînement t'attend", "Il tuo primo allenamento ti aspetta", "Dein erstes Training wartet"),
+                        texto = Idioma.tr(
+                            "Elige una actividad arriba y pulsa empezar. Aquí quedará tu historial.",
+                            "Pick an activity above and press start. Your history will show here.",
+                            "Escolha uma atividade acima e toque em começar. Seu histórico ficará aqui.",
+                            "Choisis une activité ci-dessus et appuie sur démarrer. Ton historique s'affichera ici.",
+                            "Scegli un'attività qui sopra e premi inizia. Qui vedrai lo storico.",
+                            "Wähle oben eine Aktivität und tippe auf Start. Hier erscheint dein Verlauf."
+                        )
+                    )
                 }
             }
 

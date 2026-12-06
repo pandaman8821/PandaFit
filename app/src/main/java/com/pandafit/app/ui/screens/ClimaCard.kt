@@ -109,8 +109,10 @@ fun ClimaCard() {
             !permiso && c == null -> SinPermiso {
                 pedir.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
             }
+            // 0.3.2: mientras busca, barras grises que laten en vez de texto.
+            c == null && cargando -> com.pandafit.app.ui.components.Esqueleto(anchos = listOf(0.4f, 0.7f, 0.55f))
             c == null -> Text(
-                if (cargando) stringResource(R.string.wx_searching) else (error ?: stringResource(R.string.wx_tap_to_see)),
+                error ?: stringResource(R.string.wx_tap_to_see),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             else -> Column {

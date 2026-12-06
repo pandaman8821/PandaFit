@@ -509,7 +509,7 @@ fun SleepTodayCard(
         icon = PandaGlyph.SUENO,
         accent = accent,
         title = stringResource(R.string.today_sleep),
-        value = if (minutos > 0) "${minutos / 60}h ${minutos % 60}m" else "--",
+        value = if (minutos > 0) com.pandafit.app.data.Formato.horasMin(minutos) else "--",
         unit = "",
         subtitle = if (sueno != null) "${hhmm(sueno.dormirMin)} - ${hhmm(sueno.despertarMin)}"
         else stringResource(R.string.today_not_measured),
@@ -585,7 +585,7 @@ private fun FaseChip(nombre: String, minutos: Int, color: Color, modifier: Modif
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            "${minutos / 60}h ${minutos % 60}m",
+            com.pandafit.app.data.Formato.horasMin(minutos),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface

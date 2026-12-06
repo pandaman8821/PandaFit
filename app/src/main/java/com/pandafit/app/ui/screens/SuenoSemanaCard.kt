@@ -119,7 +119,7 @@ fun SuenoSemanaCard() {
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Dato(stringResource(R.string.sleep_avg), "${a.mediaMin / 60}h ${a.mediaMin % 60}m", violeta, Modifier.weight(1f))
+                Dato(stringResource(R.string.sleep_avg), com.pandafit.app.data.Formato.horasMin(a.mediaMin), violeta, Modifier.weight(1f))
                 Dato(stringResource(R.string.sleep_bedtime), SuenoSemana.hhmm(a.acostarseMin), violeta, Modifier.weight(1f))
                 Dato(stringResource(R.string.sleep_waketime), SuenoSemana.hhmm(a.despertarMin), violeta, Modifier.weight(1f))
                 Dato(stringResource(R.string.sleep_regular), if (a.regularidad < 0) "--" else "${a.regularidad}", violeta, Modifier.weight(1f))

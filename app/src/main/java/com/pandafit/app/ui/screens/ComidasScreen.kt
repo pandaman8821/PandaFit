@@ -363,11 +363,8 @@ fun ComidasScreen(onBack: () -> Unit) {
                             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                         )
                         // Momento del dia (se elige solo por la hora; se puede cambiar).
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(TipoComida.entries.toList(), key = { it.name }) { t ->
-                                PandaGlassPill(text = t.nombre(), onClick = { tipo = t }, selected = t == tipo, accent = ambar)
-                            }
-                        }
+                        // 0.3.2: en varias lineas si no caben (antes se cortaba "Merien...").
+                        ChipsTipoComida(tipo, ambar) { tipo = it }
 
                         if (proveedor != null && estimacion == null) {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -520,6 +517,22 @@ fun ComidasScreen(onBack: () -> Unit) {
             }
 
             // ------------------------------------------------------------ HOY POR MOMENTO
+            if (deHoy.isEmpty()) {
+                // 0.3.2: estado vacio con el panda.
+                item(key = "hoy-vacio") {
+                    com.pandafit.app.ui.components.EstadoVacio(
+                        titulo = Idioma.tr("Hoy aún no apuntaste comidas", "No meals logged today", "Nenhuma refeição hoje", "Aucun repas noté aujourd'hui", "Nessun pasto oggi", "Heute noch keine Mahlzeiten"),
+                        texto = Idioma.tr(
+                            "Haz una foto del plato, escanea el código o escribe lo que comiste.",
+                            "Snap the dish, scan the barcode or type what you ate.",
+                            "Tire foto do prato, escaneie o código ou escreva o que comeu.",
+                            "Prends le plat en photo, scanne le code ou écris ce que tu as mangé.",
+                            "Fotografa il piatto, scansiona il codice o scrivi cosa hai mangiato.",
+                            "Fotografiere das Essen, scanne den Code oder tippe es ein."
+                        )
+                    )
+                }
+            }
             if (deHoy.isNotEmpty()) {
                 val grupos = deHoy.groupBy { it.tipoReal() }
                 TipoComida.entries.forEach { t ->
@@ -1007,5 +1020,19 @@ fun ComidasTodayCard(onOpen: () -> Unit) {
             Idioma.tr("Añadir comida", "Add a meal", "Adicionar refeição", "Ajouter un repas", "Aggiungi pasto", "Mahlzeit hinzufügen"),
             PandaGlyph.COMIDA, ambar, onOpen
         )
+    }
+}
+
+/** 0.3.2: los 4 momentos del dia como pastillas que bajan de linea si no caben. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ChipsTipoComida(tipo: TipoComida, accent: androidx.compose.ui.graphics.Color, onTipo: (TipoComida) -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        TipoComida.entries.forEach { t ->
+            PandaGlassPill(text = t.nombre(), onClick = { onTipo(t) }, selected = t == tipo, accent = accent)
+        }
     }
 }

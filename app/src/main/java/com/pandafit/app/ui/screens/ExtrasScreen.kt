@@ -290,6 +290,21 @@ fun ExtrasScreen(onBack: () -> Unit) {
                 items(entradas.asReversed(), key = { "peso-" + it.fecha }) { m ->
                     ExtrasFilaMedida(m, onBorrar = { borrarFecha = m.fecha })
                 }
+            } else {
+                // 0.3.2: estado vacio con el panda en vez de nada.
+                item(key = "peso-vacio") {
+                    com.pandafit.app.ui.components.EstadoVacio(
+                        titulo = Idioma.tr("Aún no hay pesos", "No weights yet", "Ainda não há pesos", "Pas encore de poids", "Ancora nessun peso", "Noch kein Gewicht"),
+                        texto = Idioma.tr(
+                            "Apunta tu peso arriba y aquí verás cómo cambia.",
+                            "Log your weight above and you'll see how it changes here.",
+                            "Anote seu peso acima e veja aqui como muda.",
+                            "Note ton poids ci-dessus et tu verras ici son évolution.",
+                            "Annota il tuo peso qui sopra e vedrai come cambia.",
+                            "Trag oben dein Gewicht ein und sieh hier den Verlauf."
+                        )
+                    )
+                }
             }
 
             // ------------------------------------------------------------ CSV

@@ -23,6 +23,42 @@ object Novedades {
     private const val K_VISTA = "ultima_version_vista"
 
     val LISTA: List<Novedad> = listOf(
+        Novedad(62, "0.3.2") {
+            listOf(
+                Idioma.tr(
+                    "Resumen de hoy arriba del Inicio. Toca una cifra para ir a su tarjeta.",
+                    "Today's summary at the top of Home. Tap a number to jump to its card.",
+                    "Resumo de hoje no topo do Início. Toque num número para ir ao cartão.",
+                    "Résumé du jour en haut de l'accueil. Touche un chiffre pour aller à sa carte.",
+                    "Riepilogo di oggi in cima alla Home. Tocca un numero per andare alla sua scheda.",
+                    "Tagesübersicht oben auf der Startseite. Tippe auf eine Zahl, um zur Karte zu springen."
+                ) to false,
+                Idioma.tr(
+                    "Personaliza el Inicio: ordena y oculta las tarjetas (abajo del todo).",
+                    "Customize Home: reorder and hide cards (at the very bottom).",
+                    "Personalize o Início: ordene e oculte os cartões (lá embaixo).",
+                    "Personnalise l'accueil : réordonne et masque les cartes (tout en bas).",
+                    "Personalizza la Home: riordina e nascondi le schede (in fondo).",
+                    "Startseite anpassen: Karten sortieren und ausblenden (ganz unten)."
+                ) to false,
+                Idioma.tr(
+                    "Confeti al cumplir tu meta de pasos, de agua o un ayuno.",
+                    "Confetti when you hit your steps or water goal or finish a fast.",
+                    "Confete ao bater a meta de passos, de água ou um jejum.",
+                    "Des confettis quand tu atteins ton objectif de pas, d'eau ou un jeûne.",
+                    "Coriandoli quando raggiungi l'obiettivo di passi, acqua o un digiuno.",
+                    "Konfetti, wenn du dein Schritt- oder Wasserziel oder ein Fasten schaffst."
+                ) to false,
+                Idioma.tr(
+                    "El diagnóstico BLE ahora está en \"Tu reloj\".",
+                    "BLE diagnostics now live in \"Your watch\".",
+                    "O diagnóstico BLE agora fica em \"Seu relógio\".",
+                    "Le diagnostic BLE est maintenant dans « Ta montre ».",
+                    "La diagnostica BLE ora è in \"Il tuo orologio\".",
+                    "Die BLE-Diagnose ist jetzt unter „Deine Uhr“."
+                ) to false
+            )
+        },
         Novedad(61, "0.3.1") {
             listOf(
                 Idioma.tr(

@@ -325,6 +325,23 @@ fun PandaFitNavHost(navController: NavHostController = rememberNavController()) 
         }
 
         if (showBottomBar) {
+            // 0.3.2: degradado detras de la barra flotante: el contenido ya no
+            // se ve "cortado" por debajo de ella al hacer scroll.
+            val fondo = MaterialTheme.colorScheme.background
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.45f to fondo.copy(alpha = 0.85f),
+                            1f to fondo
+                        )
+                    )
+                    .navigationBarsPadding()
+                    .height(104.dp)
+            )
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -344,5 +361,8 @@ fun PandaFitNavHost(navController: NavHostController = rememberNavController()) 
                 )
             }
         }
+
+        // 0.3.2: confeti + panda cuando se cumple una meta (encima de todo).
+        com.pandafit.app.ui.components.CelebracionOverlay()
     }
 }

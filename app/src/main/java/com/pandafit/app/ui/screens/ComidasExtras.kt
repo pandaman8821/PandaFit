@@ -61,6 +61,20 @@ internal fun AyunoCard() {
             delay(30_000)
         }
     }
+    // 0.3.2: confeti una sola vez por ayuno al llegar a la meta.
+    val completo = estado.activo && Ayuno.restanteMs(estado, ahora) == 0L
+    LaunchedEffect(completo, estado.inicioMs) {
+        if (completo) {
+            com.pandafit.app.ui.components.Celebraciones.unaVez(
+                ctx, "ayuno",
+                Idioma.tr(
+                    "¡Ayuno de ${estado.horas} h completado!", "${estado.horas} h fast done!", "Jejum de ${estado.horas} h concluído!",
+                    "Jeûne de ${estado.horas} h terminé !", "Digiuno di ${estado.horas} h completato!", "${estado.horas}-h-Fasten geschafft!"
+                ),
+                marca = estado.inicioMs.toString()
+            )
+        }
+    }
     val lima = MaterialTheme.colorScheme.primary
     val hora = DateTimeFormatter.ofPattern("HH:mm")
     fun horaDe(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalTime().format(hora)
@@ -86,7 +100,7 @@ internal fun AyunoCard() {
                 val hecho = restante == 0L
                 Text(
                     if (hecho) Idioma.tr("¡Completado! Ya puedes comer.", "Done! You can eat now.", "Concluído! Já pode comer.", "Terminé ! Tu peux manger.", "Completato! Ora puoi mangiare.", "Geschafft! Du darfst essen.")
-                    else Idioma.tr("Faltan", "Left", "Faltam", "Reste", "Mancano", "Noch") + " " + Ayuno.formato(restante) + " h",
+                    else Idioma.tr("Faltan", "Left", "Faltam", "Reste", "Mancano", "Noch") + " " + com.pandafit.app.data.Formato.horasMin(((restante + 59_999) / 60_000).toInt()),
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                     color = if (hecho) lima else MaterialTheme.colorScheme.onSurface
                 )
@@ -98,7 +112,7 @@ internal fun AyunoCard() {
                 Text(
                     Idioma.tr("Empezaste a las", "Started at", "Começou às", "Commencé à", "Iniziato alle", "Begonnen um") + " " + horaDe(estado.inicioMs) +
                         " · " + Idioma.tr("terminas a las", "ends at", "termina às", "fin à", "finisce alle", "Ende um") + " " + horaDe(estado.finMs) +
-                        " · " + Idioma.tr("llevas", "elapsed", "já são", "écoulé", "trascorse", "vergangen") + " " + Ayuno.formato(ahora - estado.inicioMs) + " h",
+                        " · " + Idioma.tr("llevas", "elapsed", "já são", "écoulé", "trascorse", "vergangen") + " " + com.pandafit.app.data.Formato.horasMin(((ahora - estado.inicioMs) / 60_000).toInt()),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 PandaGlassPill(
@@ -236,6 +250,8 @@ internal fun MenuDiaCard(metaProteina: Int?) {
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            // 0.3.2: esqueleto mientras la IA piensa el menu.
+            if (pidiendo) com.pandafit.app.ui.components.Esqueleto(anchos = listOf(0.35f, 0.9f, 0.8f, 0.85f))
             aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             PandaGlassPill(
                 text = when {
