@@ -1,0 +1,2 @@
+* Meals, weight and workouts move to the database (Room): no more 400-meal or 30-workout limit.
+* They move over automatically; backups keep working across versions.

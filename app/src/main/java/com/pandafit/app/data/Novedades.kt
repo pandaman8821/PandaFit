@@ -23,6 +23,26 @@ object Novedades {
     private const val K_VISTA = "ultima_version_vista"
 
     val LISTA: List<Novedad> = listOf(
+        Novedad(65, "0.3.5") {
+            listOf(
+                Idioma.tr(
+                    "Comidas, peso y entrenamientos ahora viven en la base de datos: se guardan sin límite (antes, 400 comidas y 30 entrenos).",
+                    "Meals, weight and workouts now live in the database: kept without limit (before, 400 meals and 30 workouts).",
+                    "Refeições, peso e treinos agora ficam no banco de dados: sem limite (antes, 400 refeições e 30 treinos).",
+                    "Repas, poids et entraînements vivent maintenant dans la base de données : sans limite (avant, 400 repas et 30 séances).",
+                    "Pasti, peso e allenamenti ora sono nel database: senza limite (prima, 400 pasti e 30 allenamenti).",
+                    "Mahlzeiten, Gewicht und Trainings liegen jetzt in der Datenbank: ohne Limit (vorher 400 Mahlzeiten und 30 Trainings)."
+                ) to true,
+                Idioma.tr(
+                    "Se pasan solos al actualizar y las copias de seguridad siguen valiendo.",
+                    "They move over automatically and your backups still work.",
+                    "Passam sozinhos ao atualizar e os backups continuam valendo.",
+                    "Ils passent tout seuls à la mise à jour et les sauvegardes restent valables.",
+                    "Passano da soli con l'aggiornamento e i backup restano validi.",
+                    "Sie werden beim Update automatisch übernommen und Sicherungen bleiben gültig."
+                ) to false
+            )
+        },
         Novedad(64, "0.3.4") {
             listOf(
                 Idioma.tr(

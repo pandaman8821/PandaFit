@@ -1,12 +1,17 @@
 // ============================================================================
 //  Panda Fit - WorkoutHistory.kt
-//  HISTORIAL LOCAL DE ENTRENAMIENTOS (v20): las ultimas 30 sesiones quedan en
-//  el telefono (antes solo se veia la ultima y se perdia al cerrar la app).
-//  El recorrido se reduce a 200 puntos: basta para dibujarlo y ocupa poco.
+//  HISTORIAL LOCAL DE ENTRENAMIENTOS (v20). El recorrido se reduce a 200
+//  puntos: basta para dibujarlo y ocupa poco.
+//  0.3.5: vive en la BASE DE DATOS (tabla "entrenos", una fila por sesion) y
+//  SIN el tope de 30 sesiones. Al primer arranque se copia desde el texto
+//  viejo de "panda_entrenos" -> "sesiones", que queda de respaldo.
 // ============================================================================
 package com.pandafit.app.data
 
 import android.content.Context
+import com.pandafit.app.data.db.EntrenoEntity
+import com.pandafit.app.data.db.MigracionPrefs
+import com.pandafit.app.data.db.PandaDb
 import com.pandafit.app.data.model.WorkoutSession
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,10 +22,15 @@ import kotlinx.serialization.json.Json
 class WorkoutHistory(context: Context) {
 
     private val prefs = context.applicationContext.getSharedPreferences("panda_entrenos", Context.MODE_PRIVATE)
-    private val json = Json { ignoreUnknownKeys = true }
-    private val serializer = ListSerializer(WorkoutSession.serializer())
+    private val dao = PandaDb.get(context).entrenos()
 
-    private val _sesiones = MutableStateFlow(cargar())
+    private val _sesiones = MutableStateFlow(
+        MigracionPrefs.cargar(
+            TAG, prefs, K, ::leerLista,
+            guardarTodos = { l -> dao.guardarTodos(l.map { aFila(it) }) },
+            todos = { dao.todos().mapNotNull { desdeFila(it) } }
+        )
+    )
     /** Sesiones guardadas, la mas reciente primero. */
     val sesiones: StateFlow<List<WorkoutSession>> = _sesiones.asStateFlow()
 
@@ -28,25 +38,40 @@ class WorkoutHistory(context: Context) {
     fun anadir(sesion: WorkoutSession) {
         if (sesion.durationSeconds < 30) return        // pulsaciones sin querer: no se guardan
         val ligera = sesion.copy(trackPoints = reducir(sesion.trackPoints, 200))
-        val lista = (listOf(ligera) + _sesiones.value.filterNot { it.id == sesion.id }).take(MAX)
-        _sesiones.value = lista
-        runCatching { prefs.edit().putString(K, json.encodeToString(serializer, lista)).apply() }
+        _sesiones.value = ordenar(listOf(ligera) + _sesiones.value.filterNot { clave(it) == clave(ligera) })
+        val fila = aFila(ligera)
+        MigracionPrefs.escribir(TAG, "el entreno") { dao.guardar(fila) }
     }
 
     @Synchronized
     fun borrar(id: String) {
-        val lista = _sesiones.value.filterNot { it.id == id }
-        _sesiones.value = lista
-        runCatching { prefs.edit().putString(K, json.encodeToString(serializer, lista)).apply() }
+        val claves = _sesiones.value.filter { it.id == id }.map { clave(it) }
+        _sesiones.value = _sesiones.value.filterNot { it.id == id }
+        MigracionPrefs.escribir(TAG, "el borrado") { claves.forEach { dao.borrar(it) } }
     }
 
-    private fun cargar(): List<WorkoutSession> = runCatching {
-        prefs.getString(K, null)?.let { json.decodeFromString(serializer, it) }
-    }.getOrNull().orEmpty()
+    /** Para la copia de seguridad: todas las sesiones en el formato de siempre. */
+    fun exportar(): String = exportarLista(_sesiones.value)
 
     companion object {
-        private const val K = "sesiones"
-        private const val MAX = 30
+        private const val TAG = "WorkoutHistory"
+        /** Clave del texto viejo (respaldo desde 0.3.5; ya no se escribe). */
+        const val K = "sesiones"
+        private val json = Json { ignoreUnknownKeys = true }
+        private val serializer = ListSerializer(WorkoutSession.serializer())
+
+        fun leerLista(texto: String): List<WorkoutSession> = json.decodeFromString(serializer, texto)
+        fun exportarLista(lista: List<WorkoutSession>): String = json.encodeToString(serializer, lista)
+
+        /** Clave de la fila: el id, o el inicio si una sesion vieja no lo tuviera. */
+        fun clave(s: WorkoutSession): String = s.id.ifBlank { "inicio-${s.startedAt}" }
+        fun aFila(s: WorkoutSession): EntrenoEntity =
+            EntrenoEntity(clave(s), s.startedAt, json.encodeToString(WorkoutSession.serializer(), s))
+        fun desdeFila(f: EntrenoEntity): WorkoutSession? =
+            runCatching { json.decodeFromString(WorkoutSession.serializer(), f.datos) }.getOrNull()
+
+        /** La mas reciente primero. */
+        fun ordenar(l: List<WorkoutSession>): List<WorkoutSession> = l.sortedByDescending { it.startedAt }
 
         /** Deja como mucho [max] puntos, repartidos y conservando el primero y el ultimo. */
         fun <T> reducir(lista: List<T>, max: Int): List<T> {

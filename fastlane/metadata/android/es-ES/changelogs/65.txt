@@ -1,0 +1,2 @@
+* Comidas, peso y entrenamientos pasan a la base de datos (Room): sin límite de 400 comidas ni de 30 entrenos.
+* Se pasan solos al actualizar; las copias de seguridad siguen valiendo en cualquier versión.

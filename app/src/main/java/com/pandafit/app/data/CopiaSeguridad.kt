@@ -12,6 +12,8 @@
 //  las copias viejas y nuevas valen en cualquier version). Al restaurar se
 //  escribe ese texto y se desmarca "migrado_room": al reiniciar, la app lo
 //  vuelve a pasar a la base de datos (lo restaurado gana dia a dia).
+//  0.3.5: lo mismo para comidas ("panda_comidas" -> "lista"), peso
+//  ("panda_peso" -> "entradas") y entrenos ("panda_entrenos" -> "sesiones").
 // ============================================================================
 package com.pandafit.app.data
 
@@ -46,13 +48,25 @@ object CopiaSeguridad {
         clave.startsWith("clave_api_") || clave == "gemini_api_key_cifrada" ||
             clave.startsWith("ultima_banda_ble") || clave == "id_usuario_anonimo"
 
-    private const val ARCHIVO_DIAS = "panda_archivo"
-    private const val K_DIAS = "dias"
-    private const val K_MIGRADO = "migrado_room"
+    private const val K_MIGRADO = com.pandafit.app.data.db.MigracionPrefs.K_MIGRADO
+
+    /** Archivos cuya lista vive en la base de datos -> clave del texto en la copia. */
+    private val EN_BASE_DE_DATOS = mapOf(
+        "panda_archivo" to "dias",
+        "panda_comidas" to Comidas.K,
+        "panda_peso" to Peso.K,
+        "panda_entrenos" to WorkoutHistory.K
+    )
 
     fun crear(context: Context): String {
-        // Los dias salen de la base de datos (el texto de "panda_archivo" es un respaldo viejo).
-        val diasActuales = (context.applicationContext as com.pandafit.app.PandaFitApplication).archivo.exportar()
+        // Las listas salen de la base de datos (el texto de las preferencias es un respaldo viejo).
+        val app = context.applicationContext as com.pandafit.app.PandaFitApplication
+        val listas = mapOf(
+            "panda_archivo" to app.archivo.exportar(),
+            "panda_comidas" to app.comidas.exportar(),
+            "panda_peso" to app.peso.exportar(),
+            "panda_entrenos" to app.workoutHistory.exportar()
+        )
         val raiz = buildJsonObject {
             put("app", "PandaFit")
             put("formato", 1)
@@ -61,12 +75,10 @@ object CopiaSeguridad {
                 ARCHIVOS.forEach { nombre ->
                     val prefs = context.getSharedPreferences(nombre, Context.MODE_PRIVATE)
                     put(nombre, buildJsonObject {
-                        if (nombre == ARCHIVO_DIAS) {
-                            put(K_DIAS, valor(diasActuales)!!)
-                            return@buildJsonObject
-                        }
+                        val claveLista = EN_BASE_DE_DATOS[nombre]
+                        if (claveLista != null) put(claveLista, valor(listas.getValue(nombre))!!)
                         prefs.all.forEach { (k, v) ->
-                            if (excluida(k) || v == null) return@forEach
+                            if (excluida(k) || v == null || k == claveLista || k == K_MIGRADO) return@forEach
                             put(k, valor(v) ?: return@forEach)
                         }
                     })
@@ -128,8 +140,8 @@ object CopiaSeguridad {
                 }
                 total++
             }
-            // Dias restaurados: que se pasen a la base de datos al reiniciar.
-            if (nombre == ARCHIVO_DIAS) editor.putBoolean(K_MIGRADO, false)
+            // Listas restauradas: que se pasen a la base de datos al reiniciar.
+            if (nombre in EN_BASE_DE_DATOS) editor.putBoolean(K_MIGRADO, false)
             editor.commit()
         }
         return total

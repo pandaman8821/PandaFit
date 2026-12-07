@@ -3,13 +3,19 @@
 //  0.2.5: REGISTRO DE COMIDAS (la pantalla solo esta en la version completa).
 //  Cada comida guarda el plato, las kcal y, si las hay, proteinas,
 //  carbohidratos y grasas. La estimacion por FOTO la hace la IA del usuario
-//  (ai/FotoComida.kt); la foto NO se guarda. Se guarda en SharedPreferences
-//  "panda_comidas" y entra en la copia de seguridad.
+//  (ai/FotoComida.kt); la foto NO se guarda. Entra en la copia de seguridad.
+//  0.3.5: las comidas viven en la BASE DE DATOS (tabla "comidas", una fila por
+//  comida) y SIN tope de 400. Al primer arranque se copian desde el texto viejo
+//  de "panda_comidas" -> "lista", que queda de respaldo. La meta de kcal y el
+//  factor de proteina siguen en "panda_comidas".
 // ============================================================================
 package com.pandafit.app.data
 
 import android.content.Context
 import com.pandafit.app.ai.Idioma
+import com.pandafit.app.data.db.ComidaEntity
+import com.pandafit.app.data.db.MigracionPrefs
+import com.pandafit.app.data.db.PandaDb
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -79,9 +85,14 @@ data class EstimacionComida(
 
 class Comidas(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("panda_comidas", Context.MODE_PRIVATE)
-    private val json = Json { ignoreUnknownKeys = true }
-    private val serializer = ListSerializer(Comida.serializer())
-    private val _entradas = MutableStateFlow(cargar())
+    private val dao = PandaDb.get(context).comidas()
+    private val _entradas = MutableStateFlow(
+        MigracionPrefs.cargar(
+            TAG, prefs, K, ::leerLista,
+            guardarTodos = { l -> dao.guardarTodas(l.map { aFila(it) }) },
+            todos = { dao.todas().mapNotNull { desdeFila(it) } }
+        )
+    )
 
     /** Comidas apuntadas, de la mas antigua a la mas reciente. */
     val entradas: StateFlow<List<Comida>> = _entradas.asStateFlow()
@@ -112,25 +123,33 @@ class Comidas(context: Context) {
 
     @Synchronized
     fun anadir(c: Comida) {
-        guardar((_entradas.value + c).sortedBy { it.id }.takeLast(MAX))
+        _entradas.value = (_entradas.value.filterNot { it.id == c.id } + c).sortedBy { it.id }
+        val fila = aFila(c)
+        MigracionPrefs.escribir(TAG, "la comida") { dao.guardar(fila) }
     }
 
     @Synchronized
     fun borrar(id: Long) {
-        guardar(_entradas.value.filterNot { it.id == id })
+        _entradas.value = _entradas.value.filterNot { it.id == id }
+        MigracionPrefs.escribir(TAG, "el borrado") { dao.borrar(id) }
     }
 
-    private fun guardar(lista: List<Comida>) {
-        _entradas.value = lista
-        runCatching { prefs.edit().putString(K, json.encodeToString(serializer, lista)).apply() }
-    }
-
-    private fun cargar(): List<Comida> = runCatching {
-        prefs.getString(K, null)?.let { json.decodeFromString(serializer, it) }
-    }.getOrNull().orEmpty()
+    /** Para la copia de seguridad: todas las comidas en el formato de siempre. */
+    fun exportar(): String = exportarLista(_entradas.value)
 
     companion object {
-        private const val K = "lista"
+        private const val TAG = "Comidas"
+        /** Clave del texto viejo (respaldo desde 0.3.5; ya no se escribe). */
+        const val K = "lista"
+        private val jsonLista = Json { ignoreUnknownKeys = true }
+        private val serializer = ListSerializer(Comida.serializer())
+
+        fun leerLista(texto: String): List<Comida> = jsonLista.decodeFromString(serializer, texto)
+        fun exportarLista(lista: List<Comida>): String = jsonLista.encodeToString(serializer, lista)
+        fun aFila(c: Comida): ComidaEntity = ComidaEntity(c.id, c.fecha, jsonLista.encodeToString(Comida.serializer(), c))
+        fun desdeFila(f: ComidaEntity): Comida? =
+            runCatching { jsonLista.decodeFromString(Comida.serializer(), f.datos) }.getOrNull()
+
         private const val K_META = "meta_kcal"
         private const val K_PROTEINA = "proteina_g_kg"
         const val PROTEINA_DEFECTO = 1.6f
@@ -139,7 +158,6 @@ class Comidas(context: Context) {
         /** Meta diaria de proteina en gramos para [pesoKg] con [factor] g/kg. */
         fun metaProteina(pesoKg: Number, factor: Float): Int =
             (pesoKg.toDouble() * factor).roundToInt().coerceIn(20, 400)
-        const val MAX = 400
         const val META_DEFECTO = 2000
         const val META_MIN = 800
         const val META_MAX = 6000

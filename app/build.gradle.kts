@@ -45,9 +45,9 @@ android {
         // 0.1.8: versionCode y versionName van ESCRITOS A MANO porque F-Droid los
         // lee del archivo (no sabe calcularlos). Al subir "compilacion", cambia
         // tambien las dos lineas de abajo; si no coinciden, el build se para.
-        val compilacion = 34
-        versionCode = 64
-        versionName = "0.3.4"
+        val compilacion = 35
+        versionCode = 65
+        versionName = "0.3.5"
         val k = compilacion - 1
         check(versionCode == 30 + compilacion && versionName == "${k / 100}.${(k / 10) % 10}.${k % 10 + 1}") {
             "versionCode/versionName no coinciden con compilacion = $compilacion"
@@ -166,7 +166,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
-    // --- Room: base de datos local (0.3.4, archivo de dias) -------------------
+    // --- Room: base de datos local (0.3.4 dias; 0.3.5 comidas, peso, entrenos) -
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
