@@ -6,10 +6,25 @@
 //  sueno con sus fases. Lo usan: logros y retos, el analisis semanal del sueno,
 //  el informe PDF mensual, la copia de seguridad y Health Connect.
 //  Solo datos MEDIDOS (nunca los de ejemplo).
+//
+//  0.3.4: se guarda en la BASE DE DATOS (Room, data/db/PandaDb.kt), una fila
+//  por dia y SIN tope de 400 dias. Antes todo el archivo era un unico texto
+//  JSON en "panda_archivo" que se reescribia entero en cada cambio.
+//  MIGRACION: al primer arranque se copian los dias de "panda_archivo" a la
+//  base de datos y se marca "migrado_room". El texto viejo NO se borra: queda
+//  como respaldo (ya no se actualiza).
 // ============================================================================
 package com.pandafit.app.data
 
 import android.content.Context
+import android.util.Log
+import com.pandafit.app.data.db.DiaEntity
+import com.pandafit.app.data.db.PandaDb
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,8 +69,10 @@ data class ResumenDia(
 class ArchivoDiario(context: Context) {
 
     private val prefs = context.applicationContext.getSharedPreferences("panda_archivo", Context.MODE_PRIVATE)
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
-    private val serializer = ListSerializer(ResumenDia.serializer())
+    private val dao = PandaDb.get(context).dias()
+    /** Escrituras en orden, de una en una, fuera del hilo principal. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val escritor = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     private val _dias = MutableStateFlow(cargar())
     /** Dias guardados, del mas antiguo al mas reciente. */
@@ -67,34 +84,72 @@ class ArchivoDiario(context: Context) {
         val actual = _dias.value.firstOrNull { it.fecha == fecha } ?: ResumenDia(fecha)
         val nuevo = cambio(actual)
         if (nuevo == actual && _dias.value.any { it.fecha == fecha }) return
-        guardar((_dias.value.filterNot { it.fecha == fecha } + nuevo).sortedBy { it.fecha }.takeLast(MAX))
+        _dias.value = fusionar(_dias.value, listOf(nuevo))
+        val fila = aFila(nuevo)
+        escritor.launch { runCatching { dao.guardar(fila) }.onFailure { Log.e(TAG, "No se pudo guardar el dia", it) } }
     }
 
-    /** Para la copia de seguridad: todo el archivo como JSON. */
-    fun exportar(): String = json.encodeToString(serializer, _dias.value)
+    /** Para la copia de seguridad: todo el archivo como JSON (mismo formato que antes). */
+    fun exportar(): String = exportarLista(_dias.value)
 
-    /** Restaura una copia (se mezcla: lo restaurado gana dia a dia). */
+    /**
+     * Restaura una copia (se mezcla: lo restaurado gana dia a dia). Escribe en
+     * la base de datos ANTES de volver: tras restaurar la app se reinicia.
+     */
     @Synchronized
     fun importar(texto: String): Int {
-        val entrada = json.decodeFromString(serializer, texto)
-        val porFecha = _dias.value.associateBy { it.fecha }.toMutableMap()
-        entrada.forEach { porFecha[it.fecha] = it }
-        guardar(porFecha.values.sortedBy { it.fecha }.takeLast(MAX))
+        val entrada = leerLista(texto)
+        _dias.value = fusionar(_dias.value, entrada)
+        // Por la misma cola que las demas escrituras (asi ninguna anterior la pisa) y esperando a que acabe.
+        val filas = entrada.map { aFila(it) }
+        var fallo: Throwable? = null
+        runBlocking { escritor.launch { fallo = runCatching { dao.guardarTodos(filas) }.exceptionOrNull() }.join() }
+        fallo?.let { throw it }  // la restauracion avisa del error en vez de reiniciar sin datos
         return entrada.size
     }
 
-    private fun guardar(lista: List<ResumenDia>) {
-        _dias.value = lista
-        runCatching { prefs.edit().putString(K, json.encodeToString(serializer, lista)).apply() }
+    /** Carga la base de datos (migrando antes el texto viejo si hace falta). */
+    private fun cargar(): List<ResumenDia> = runCatching {
+        runBlocking(Dispatchers.IO) {
+            if (!prefs.getBoolean(K_MIGRADO, false)) migrar()
+            dao.todos().mapNotNull { desdeFila(it) }
+        }
+    }.onFailure { Log.e(TAG, "No se pudo leer la base de datos", it) }
+        // Si la base de datos falla, al menos se ve el respaldo viejo.
+        .getOrElse { runCatching { leerLista(prefs.getString(K, null) ?: "[]") }.getOrDefault(emptyList()) }
+
+    private suspend fun migrar() {
+        val viejo = prefs.getString(K, null)
+        if (viejo != null) {
+            val lista = leerLista(viejo)
+            dao.guardarTodos(lista.map { aFila(it) })
+            Log.i(TAG, "Migrados ${lista.size} dias a la base de datos")
+        }
+        prefs.edit().putBoolean(K_MIGRADO, true).commit()
     }
 
-    private fun cargar(): List<ResumenDia> = runCatching {
-        prefs.getString(K, null)?.let { json.decodeFromString(serializer, it) }
-    }.getOrNull().orEmpty()
-
     companion object {
+        private const val TAG = "ArchivoDiario"
+        /** Clave del texto viejo (respaldo desde 0.3.4; ya no se escribe). */
         private const val K = "dias"
-        private const val MAX = 400
+        private const val K_MIGRADO = "migrado_room"
+
+        private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+        private val serializer = ListSerializer(ResumenDia.serializer())
+
+        fun leerLista(texto: String): List<ResumenDia> = json.decodeFromString(serializer, texto)
+        fun exportarLista(lista: List<ResumenDia>): String = json.encodeToString(serializer, lista)
+
+        fun aFila(d: ResumenDia): DiaEntity = DiaEntity(d.fecha, json.encodeToString(ResumenDia.serializer(), d))
+        fun desdeFila(f: DiaEntity): ResumenDia? =
+            runCatching { json.decodeFromString(ResumenDia.serializer(), f.datos) }.getOrNull()
+
+        /** Mezcla dias: los de "nuevos" ganan; resultado ordenado por fecha, sin tope. */
+        fun fusionar(actuales: List<ResumenDia>, nuevos: List<ResumenDia>): List<ResumenDia> {
+            val porFecha = actuales.associateBy { it.fecha }.toMutableMap()
+            nuevos.forEach { porFecha[it.fecha] = it }
+            return porFecha.values.sortedBy { it.fecha }
+        }
 
         /** Anade una presion si no estaba ya (misma cifra en el mismo minuto). */
         fun conPresion(lista: List<PresionDia>, p: PresionDia): List<PresionDia> =

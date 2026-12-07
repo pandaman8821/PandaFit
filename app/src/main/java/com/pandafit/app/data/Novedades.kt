@@ -23,6 +23,54 @@ object Novedades {
     private const val K_VISTA = "ultima_version_vista"
 
     val LISTA: List<Novedad> = listOf(
+        Novedad(64, "0.3.4") {
+            listOf(
+                Idioma.tr(
+                    "Tu historial de días ahora vive en una base de datos: se guarda sin límite (antes, solo los últimos 400 días) y más rápido.",
+                    "Your day history now lives in a database: kept without limit (before, only the last 400 days) and faster.",
+                    "Seu histórico de dias agora fica num banco de dados: sem limite (antes, só os últimos 400 dias) e mais rápido.",
+                    "Ton historique de jours vit maintenant dans une base de données : sans limite (avant, seulement 400 jours) et plus rapide.",
+                    "Lo storico dei giorni ora è in un database: senza limite (prima, solo gli ultimi 400 giorni) e più veloce.",
+                    "Dein Tagesverlauf liegt jetzt in einer Datenbank: ohne Limit (vorher nur die letzten 400 Tage) und schneller."
+                ) to true,
+                Idioma.tr(
+                    "Tus datos se pasan solos al actualizar y las copias de seguridad siguen valiendo.",
+                    "Your data moves over automatically and your backups still work.",
+                    "Seus dados passam sozinhos ao atualizar e os backups continuam valendo.",
+                    "Tes données sont transférées toutes seules et tes sauvegardes restent valables.",
+                    "I tuoi dati passano da soli all'aggiornamento e i backup restano validi.",
+                    "Deine Daten werden automatisch übernommen und Sicherungen bleiben gültig."
+                ) to false
+            )
+        },
+        Novedad(63, "0.3.3") {
+            listOf(
+                Idioma.tr(
+                    "¿Qué reloj tienes? Guía de conexión por marca en la bienvenida y en «Tu reloj».",
+                    "Which watch do you have? Brand-by-brand connection guide in the welcome and in \"Your watch\".",
+                    "Qual relógio você tem? Guia de conexão por marca nas boas-vindas e em «Seu relógio».",
+                    "Quelle montre as-tu ? Guide de connexion par marque à l'accueil et dans « Ta montre ».",
+                    "Che orologio hai? Guida di collegamento per marca nel benvenuto e in «Il tuo orologio».",
+                    "Welche Uhr hast du? Verbindungsanleitung je Marke in der Begrüßung und unter „Deine Uhr“."
+                ) to true,
+                Idioma.tr(
+                    "Bloqueo con huella (opcional, en Perfil): protege tus datos de salud.",
+                    "Fingerprint lock (optional, in Profile): protects your health data.",
+                    "Bloqueio com digital (opcional, no Perfil): protege seus dados de saúde.",
+                    "Verrouillage par empreinte (optionnel, dans Profil) : protège tes données de santé.",
+                    "Blocco con impronta (opzionale, nel Profilo): protegge i tuoi dati di salute.",
+                    "Fingerabdruck-Sperre (optional, im Profil): schützt deine Gesundheitsdaten."
+                ) to true,
+                Idioma.tr(
+                    "Mejor con TalkBack: pestañas, resumen de hoy y Personalizar Inicio se leen bien.",
+                    "Better with TalkBack: tabs, today's summary and Customize Home read properly.",
+                    "Melhor com TalkBack: abas, resumo de hoje e Personalizar Início são lidos direito.",
+                    "Mieux avec TalkBack : onglets, résumé du jour et Personnaliser l'accueil se lisent bien.",
+                    "Meglio con TalkBack: schede, riepilogo di oggi e Personalizza Home si leggono bene.",
+                    "Besser mit TalkBack: Tabs, Tagesübersicht und Startseite anpassen werden richtig vorgelesen."
+                ) to false
+            )
+        },
         Novedad(62, "0.3.2") {
             listOf(
                 Idioma.tr(

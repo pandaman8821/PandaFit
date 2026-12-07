@@ -36,6 +36,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pandafit.app.ui.navigation.PandaFitNavHost
 import com.pandafit.app.ui.theme.PandaFitTheme
 import com.pandafit.app.ui.theme.ThemeController
+import com.pandafit.app.data.BloqueoApp
+import com.pandafit.app.ui.screens.PantallaBloqueo
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 class MainActivity : ComponentActivity() {
 
@@ -59,6 +63,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()          // Cristal de borde a borde.
+        BloqueoApp.alCrear(this)    // 0.3.3: bloqueo con huella (opcional).
         if (savedInstanceState == null) requestStartupPermissions()
 
         // Estado inicial del tema desde las preferencias.
@@ -86,15 +91,31 @@ class MainActivity : ComponentActivity() {
                     },
                     dynamicColor = dynamic
                 ) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background
-                    ) {
-                        PandaFitNavHost()
+                    // 0.3.3: con el bloqueo puesto, la app sigue viva debajo (no pierde
+                    // la pantalla en la que estabas) pero tapada y muda para TalkBack.
+                    val bloqueado by BloqueoApp.bloqueado.collectAsStateWithLifecycle()
+                    Box(Modifier.fillMaxSize()) {
+                        Surface(
+                            modifier = if (bloqueado) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize(),
+                            color = MaterialTheme.colorScheme.background
+                        ) {
+                            PandaFitNavHost()
+                        }
+                        if (bloqueado) PantallaBloqueo()
                     }
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        BloqueoApp.alVolver(this)
+    }
+
+    override fun onStop() {
+        BloqueoApp.alSalir()
+        super.onStop()
     }
 
     /** Pide los permisos necesarios en cuanto abre la app. */

@@ -1,0 +1,2 @@
+* Day history moves to a database (Room): no more 400-day limit and faster.
+* Your data moves over automatically; backups keep working across versions.

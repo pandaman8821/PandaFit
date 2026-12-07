@@ -66,6 +66,9 @@ import androidx.compose.ui.unit.sp
 import com.pandafit.app.PandaFitApplication
 import com.pandafit.app.R
 import com.pandafit.app.data.model.GenderMode
+import com.pandafit.app.data.GuiaRelojes
+import com.pandafit.app.data.TipoReloj
+import com.pandafit.app.ai.Idioma
 import com.pandafit.app.ui.theme.PandaFitTheme
 import java.text.NumberFormat
 
@@ -85,6 +88,9 @@ fun BienvenidaScreen(onFinished: () -> Unit) {
     var metaPasos by remember { mutableIntStateOf(prefs.stepGoal) }
     var metaSueno by remember { mutableFloatStateOf(prefs.sleepGoalHours) }
     var metaAgua by remember { mutableIntStateOf(prefs.waterGoalGlasses) }
+    // 0.3.3: tipo de reloj elegido (decide la guia y si se busca por Bluetooth).
+    var tipo by remember { mutableStateOf(GuiaRelojes.leer(context)) }
+    val buscaBle = tipo?.buscaPorBluetooth != false
 
     fun guardar() {
         prefs.genderMode = if (mujer) GenderMode.WOMAN else GenderMode.MAN
@@ -173,7 +179,7 @@ fun BienvenidaScreen(onFinished: () -> Unit) {
                                 metaAgua = it.toInt()
                             }
                         }
-                        else -> PasoPulsera(lima)
+                        else -> PasoPulsera(lima, tipo) { tipo = it; GuiaRelojes.guardar(context, it) }
                     }
                 }
             }
@@ -184,7 +190,7 @@ fun BienvenidaScreen(onFinished: () -> Unit) {
                     Text(stringResource(R.string.wl_back), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.clip(RoundedCornerShape(50)).clickable { paso-- }.padding(horizontal = 16.dp, vertical = 18.dp))
                 }
-                val textoPrincipal = when (paso) { 0 -> stringResource(R.string.wl_start); 3 -> stringResource(R.string.wl_find_band); else -> stringResource(R.string.wl_next) }
+                val textoPrincipal = when (paso) { 0 -> stringResource(R.string.wl_start); 3 -> if (buscaBle) stringResource(R.string.wl_find_band) else stringResource(R.string.wl_start); else -> stringResource(R.string.wl_next) }
                 Box(
                     Modifier
                         .weight(1f)
@@ -193,6 +199,7 @@ fun BienvenidaScreen(onFinished: () -> Unit) {
                         .background(lima)
                         .clickable {
                             if (paso < 3) { guardar(); paso++ }
+                            else if (!buscaBle) terminar()
                             else {
                                 val necesarios = buildList {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -208,7 +215,7 @@ fun BienvenidaScreen(onFinished: () -> Unit) {
                     Text(textoPrincipal, color = tinta, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (paso == 3) {
+            if (paso == 3 && buscaBle) {
                 Text(stringResource(R.string.wl_later), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).clickable { terminar() }.padding(12.dp))
@@ -236,30 +243,21 @@ private fun PasoHola() {
     }
 }
 
+/** 0.3.3: "¿Que reloj tienes?" y su guia (antes eran 4 pasos genericos). */
 @Composable
-private fun PasoPulsera(lima: Color) {
-    Titulo(stringResource(R.string.wl_band_title), stringResource(R.string.wl_band_sub))
-    val pasos = listOf(
-        stringResource(R.string.wl_band_1),
-        stringResource(R.string.wl_band_2),
-        stringResource(R.string.wl_band_3),
-        stringResource(R.string.wl_band_4)
+private fun PasoPulsera(lima: Color, tipo: TipoReloj?, onTipo: (TipoReloj) -> Unit) {
+    Titulo(
+        stringResource(R.string.wl_band_title),
+        Idioma.tr("¿Qué reloj tienes? Te digo cómo conectarlo y qué datos llegan.", "Which watch do you have? I'll show how to connect it and what data arrives.", "Qual relógio você tem? Mostro como conectar e quais dados chegam.", "Quelle montre as-tu ? Je t'explique comment la connecter et ce qui arrive.", "Che orologio hai? Ti dico come collegarlo e quali dati arrivano.", "Welche Uhr hast du? Ich zeige dir, wie du sie verbindest und welche Daten kommen.")
     )
-    pasos.forEachIndexed { i, t ->
-        Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
-            Box(
-                Modifier.size(30.dp).clip(CircleShape).background(lima.copy(alpha = 0.16f)).border(1.dp, lima, CircleShape),
-                contentAlignment = Alignment.Center
-            ) { Text("${i + 1}", color = lima, fontWeight = FontWeight.Bold) }
-            Spacer(Modifier.width(12.dp))
-            Text(t, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 4.dp))
-        }
-    }
-    Spacer(Modifier.height(10.dp))
-    Text(
+    SelectorReloj(tipo, lima, onTipo)
+    Spacer(Modifier.height(16.dp))
+    if (tipo != null) GuiaPasos(tipo, lima)
+    else Text(
         stringResource(R.string.wl_no_band),
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
+    Spacer(Modifier.height(12.dp))
 }
 
 @Composable

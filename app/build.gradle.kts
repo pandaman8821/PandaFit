@@ -19,6 +19,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    // 0.3.4: genera el codigo de Room (base de datos local).
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -43,9 +45,9 @@ android {
         // 0.1.8: versionCode y versionName van ESCRITOS A MANO porque F-Droid los
         // lee del archivo (no sabe calcularlos). Al subir "compilacion", cambia
         // tambien las dos lineas de abajo; si no coinciden, el build se para.
-        val compilacion = 32
-        versionCode = 62
-        versionName = "0.3.2"
+        val compilacion = 34
+        versionCode = 64
+        versionName = "0.3.4"
         val k = compilacion - 1
         check(versionCode == 30 + compilacion && versionName == "${k / 100}.${(k / 10) % 10}.${k % 10 + 1}") {
             "versionCode/versionName no coinciden con compilacion = $compilacion"
@@ -164,6 +166,11 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
+    // --- Room: base de datos local (0.3.4, archivo de dias) -------------------
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+
     // --- SOLO version "completa" (no libres; la de F-Droid no los lleva) -----
     // Firebase: nube aunque se caiga el Bluetooth.
     "completaImplementation"(platform("com.google.firebase:firebase-bom:34.5.0"))
@@ -191,3 +198,9 @@ dependencies {
 }
 
 // Desugaring de java.time para minSdk 26 (lo usa el analisis de sueno/pasos).
+
+// 0.3.4: Room guarda el esquema de la base de datos en app/schemas (sirve para
+// escribir migraciones seguras cuando cambie).
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}

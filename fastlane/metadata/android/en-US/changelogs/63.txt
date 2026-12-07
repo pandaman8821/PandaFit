@@ -1,0 +1,3 @@
+* Which watch do you have? Brand-by-brand connection guide in the welcome and in "Your watch", with what data arrives.
+* Fingerprint, face or PIN lock (optional, in Profile).
+* Better with TalkBack: tabs, today's summary and Customize Home.

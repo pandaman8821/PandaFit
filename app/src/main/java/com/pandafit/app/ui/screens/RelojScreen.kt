@@ -224,6 +224,8 @@ fun RelojScreen(onBack: () -> Unit) {
 
             // 0.3.2: registro y diagnostico BLE (antes estaban en Inicio).
             item { DiagnosticoBleCard() }
+            // 0.3.3: guia de conexion por marca.
+            item { GuiaRelojCard() }
 
             // ------------------------------------------------------------ FUNCIONES EN PRUEBA
             item {

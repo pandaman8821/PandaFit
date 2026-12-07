@@ -413,6 +413,8 @@ fun ProfileScreen(
             // ------------------------------- v26: HEALTH CONNECT, COPIA E INFORME
             item { PandaSectionTitle(text = stringResource(R.string.data_title)) }
             item { TarjetaTusDatos(app, lima) }
+            // 0.3.3: bloqueo con huella.
+            item { BloqueoAjusteCard(lima) }
 
             // ------------------------------------------------- ASISTENTE IA / CLAVE
             item { PandaSectionTitle(text = stringResource(R.string.profile_ai_privacy)) }

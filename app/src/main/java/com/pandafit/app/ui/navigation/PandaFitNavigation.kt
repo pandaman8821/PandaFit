@@ -14,6 +14,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
@@ -197,7 +199,8 @@ private fun PandaBottomBar(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(18.dp))
-                    .clickable { onSelect(tab.route) }
+                    // 0.3.3: TalkBack dice "Inicio, pestaña, seleccionada".
+                    .selectable(selected = selected, role = Role.Tab) { onSelect(tab.route) }
                     .padding(vertical = 4.dp)
             ) {
                 // Activa: pastilla lima solida con el icono RELLENO en tinta oscura.

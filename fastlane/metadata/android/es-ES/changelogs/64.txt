@@ -1,0 +1,2 @@
+* El historial de días pasa a una base de datos (Room): sin límite de 400 días y más rápido.
+* Tus datos se pasan solos al actualizar; las copias de seguridad siguen valiendo en cualquier versión.

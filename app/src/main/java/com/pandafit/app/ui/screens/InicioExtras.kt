@@ -7,6 +7,12 @@ package com.pandafit.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,7 +100,11 @@ private fun Cifra(valor: String, etiqueta: String, progreso: Float, color: Color
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            // 0.3.3: TalkBack lee "5.230 pasos, 52 % de la meta" de una vez.
+            .semantics(mergeDescendants = true) {
+                if (progreso > 0f) stateDescription = "${(progreso * 100).toInt().coerceAtMost(999)} %"
+            }
             .padding(vertical = 6.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -149,8 +159,14 @@ internal fun PersonalizarInicioDialogo(onCerrar: () -> Unit) {
                 cfg.orden.forEachIndexed { i, t ->
                     val visible = t !in cfg.ocultas
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Flecha("▲", enabled = i > 0) { guardar(cfg.copy(orden = TarjetasInicio.mover(cfg.orden, t, -1))) }
-                        Flecha("▼", enabled = i < cfg.orden.lastIndex) { guardar(cfg.copy(orden = TarjetasInicio.mover(cfg.orden, t, 1))) }
+                        Flecha("▲", Idioma.tr("Subir", "Move up", "Subir", "Monter", "Sposta su", "Nach oben") + " " + t.nombre(), enabled = i > 0) { guardar(cfg.copy(orden = TarjetasInicio.mover(cfg.orden, t, -1))) }
+                        Flecha("▼", Idioma.tr("Bajar", "Move down", "Descer", "Descendre", "Sposta giù", "Nach unten") + " " + t.nombre(), enabled = i < cfg.orden.lastIndex) { guardar(cfg.copy(orden = TarjetasInicio.mover(cfg.orden, t, 1))) }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f).toggleable(value = visible, role = Role.Switch) { on ->
+                                guardar(cfg.copy(ocultas = if (on) cfg.ocultas - t else cfg.ocultas + t))
+                            }
+                        ) {
                         Text(
                             t.nombre(), modifier = Modifier.weight(1f).padding(start = 6.dp),
                             style = MaterialTheme.typography.bodyMedium,
@@ -158,11 +174,10 @@ internal fun PersonalizarInicioDialogo(onCerrar: () -> Unit) {
                         )
                         Switch(
                             checked = visible,
-                            onCheckedChange = { on ->
-                                guardar(cfg.copy(ocultas = if (on) cfg.ocultas - t else cfg.ocultas + t))
-                            },
+                            onCheckedChange = null, // 0.3.3: lo maneja toda la fila (mas facil de tocar y de leer)
                             colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.onPrimary, checkedTrackColor = lima)
                         )
+                        }
                     }
                 }
             }
@@ -179,16 +194,17 @@ internal fun PersonalizarInicioDialogo(onCerrar: () -> Unit) {
 }
 
 @Composable
-private fun Flecha(texto: String, enabled: Boolean, onClick: () -> Unit) {
+private fun Flecha(texto: String, descripcion: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
-            .size(34.dp)
+            .size(40.dp)
             .clip(CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = descripcion },
         contentAlignment = Alignment.Center
     ) {
         Text(
-            texto, fontSize = 14.sp,
+            texto, fontSize = 14.sp, modifier = Modifier.clearAndSetSemantics { },
             color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
         )
     }

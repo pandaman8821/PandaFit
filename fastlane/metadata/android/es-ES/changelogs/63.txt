@@ -1,0 +1,3 @@
+* ¿Qué reloj tienes? Guía de conexión por marca en la bienvenida y en "Tu reloj", con lo que llega de cada uno.
+* Bloqueo con huella, cara o PIN (opcional, en Perfil).
+* Mejor con TalkBack: pestañas, resumen de hoy y Personalizar Inicio.

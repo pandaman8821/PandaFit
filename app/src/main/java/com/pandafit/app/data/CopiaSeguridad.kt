@@ -6,6 +6,12 @@
 //  el dia de hoy y el sueno guardado.
 //  NO incluye: claves de IA (van cifradas con una llave que solo existe en este
 //  telefono), la direccion de la pulsera ni identificadores.
+//
+//  0.3.4: el archivo de dias vive en la base de datos (Room). La copia lo
+//  sigue guardando en "panda_archivo" -> "dias" (MISMO formato que antes, asi
+//  las copias viejas y nuevas valen en cualquier version). Al restaurar se
+//  escribe ese texto y se desmarca "migrado_room": al reiniciar, la app lo
+//  vuelve a pasar a la base de datos (lo restaurado gana dia a dia).
 // ============================================================================
 package com.pandafit.app.data
 
@@ -40,7 +46,13 @@ object CopiaSeguridad {
         clave.startsWith("clave_api_") || clave == "gemini_api_key_cifrada" ||
             clave.startsWith("ultima_banda_ble") || clave == "id_usuario_anonimo"
 
+    private const val ARCHIVO_DIAS = "panda_archivo"
+    private const val K_DIAS = "dias"
+    private const val K_MIGRADO = "migrado_room"
+
     fun crear(context: Context): String {
+        // Los dias salen de la base de datos (el texto de "panda_archivo" es un respaldo viejo).
+        val diasActuales = (context.applicationContext as com.pandafit.app.PandaFitApplication).archivo.exportar()
         val raiz = buildJsonObject {
             put("app", "PandaFit")
             put("formato", 1)
@@ -49,6 +61,10 @@ object CopiaSeguridad {
                 ARCHIVOS.forEach { nombre ->
                     val prefs = context.getSharedPreferences(nombre, Context.MODE_PRIVATE)
                     put(nombre, buildJsonObject {
+                        if (nombre == ARCHIVO_DIAS) {
+                            put(K_DIAS, valor(diasActuales)!!)
+                            return@buildJsonObject
+                        }
                         prefs.all.forEach { (k, v) ->
                             if (excluida(k) || v == null) return@forEach
                             put(k, valor(v) ?: return@forEach)
@@ -98,7 +114,7 @@ object CopiaSeguridad {
             if (nombre !in ARCHIVOS) return@forEach
             val editor = context.getSharedPreferences(nombre, Context.MODE_PRIVATE).edit()
             contenido.jsonObject.forEach { (k, e) ->
-                if (excluida(k)) return@forEach
+                if (excluida(k) || k == K_MIGRADO) return@forEach
                 val o = e.jsonObject
                 val v = o["v"] ?: return@forEach
                 when (o["t"]?.jsonPrimitive?.content) {
@@ -112,6 +128,8 @@ object CopiaSeguridad {
                 }
                 total++
             }
+            // Dias restaurados: que se pasen a la base de datos al reiniciar.
+            if (nombre == ARCHIVO_DIAS) editor.putBoolean(K_MIGRADO, false)
             editor.commit()
         }
         return total
