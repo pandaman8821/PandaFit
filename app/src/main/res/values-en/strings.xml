@@ -199,9 +199,6 @@
 
     <!-- ============================ ASISTENTE IA ============================= -->
     <string name="ai_title">AI Fitness Assistant</string>
-    <string name="ai_api_key_save">Save encrypted</string>
-    <string name="ai_validate">Test AI connection</string>
-    <string name="ai_delete_key">Delete</string>
     <string name="ai_close">close</string>
     <string name="ai_privacy_body">Only aggregated and anonymous data is sent (steps, sleep, heart rate, calories). Your name, email, phone, exact location and identifiers are never sent.</string>
     <string name="ai_thinking">Thinking\u2026</string>

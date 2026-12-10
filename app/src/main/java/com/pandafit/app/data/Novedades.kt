@@ -23,6 +23,26 @@ object Novedades {
     private const val K_VISTA = "ultima_version_vista"
 
     val LISTA: List<Novedad> = listOf(
+        Novedad(66, "0.3.6") {
+            listOf(
+                Idioma.tr(
+                    "Comidas: escribe lo que comiste («2 panes, un vaso de jugo y una sopa») y pulsa «Calcular con IA»: te da las kcal y los macros aproximados.",
+                    "Meals: type what you ate (\"2 slices of bread, a glass of juice and a soup\") and tap \"Calculate with AI\": you get approximate kcal and macros.",
+                    "Refeições: escreva o que comeu («2 pães, um copo de suco e uma sopa») e toque em «Calcular com IA»: recebe as kcal e os macros aproximados.",
+                    "Repas : écris ce que tu as mangé (« 2 pains, un verre de jus et une soupe ») et appuie sur « Calculer avec l'IA » : tu obtiens les kcal et macros approximatifs.",
+                    "Pasti: scrivi cosa hai mangiato («2 panini, un bicchiere di succo e una zuppa») e tocca «Calcola con l'IA»: ottieni kcal e macro approssimativi.",
+                    "Mahlzeiten: schreib, was du gegessen hast („2 Brötchen, ein Glas Saft und eine Suppe“) und tippe auf „Mit KI berechnen“: du bekommst ungefähre kcal und Makros."
+                ) to true,
+                Idioma.tr(
+                    "Limpieza por dentro: fuera textos y código que ya no se usaban.",
+                    "Internal cleanup: removed unused texts and code.",
+                    "Limpeza interna: removidos textos e código sem uso.",
+                    "Nettoyage interne : textes et code inutilisés supprimés.",
+                    "Pulizia interna: rimossi testi e codice non usati.",
+                    "Aufgeräumt: ungenutzte Texte und Code entfernt."
+                ) to false
+            )
+        },
         Novedad(65, "0.3.5") {
             listOf(
                 Idioma.tr(

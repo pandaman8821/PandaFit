@@ -117,6 +117,9 @@ fun ComidasScreen(onBack: () -> Unit) {
     val nf = remember { NumberFormat.getIntegerInstance(Locale.getDefault()) }
     val hoy = remember { LocalDate.now() }
     val proveedor = remember { FotoComida.proveedor(app) }
+    // 0.3.6: IA para calcular las kcal de lo que se escribe a mano (vale cualquiera con clave).
+    val proveedorTexto = remember { FotoComida.proveedorTexto(app) }
+    var calculando by remember { mutableStateOf(false) }
 
     var detalle by remember { mutableStateOf("") }
     var analizando by remember { mutableStateOf(false) }
@@ -265,6 +268,47 @@ fun ComidasScreen(onBack: () -> Unit) {
         }.onFailure { aviso = sinCamara }
     }
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) analizar(uri) }
+
+    // 0.3.6: "2 panes, un vaso de jugo y una sopa" -> kcal y macros estimados por la IA.
+    val calcular: () -> Unit = calcular@{
+        val texto = platoTexto.trim()
+        if (calculando) return@calcular
+        if (texto.isEmpty()) {
+            aviso = Idioma.tr(
+                "Escribe primero qué comiste, por ejemplo: 2 panes y un vaso de jugo.",
+                "First write what you ate, e.g.: 2 slices of bread and a glass of juice.",
+                "Escreva primeiro o que comeu, por exemplo: 2 pães e um copo de suco.",
+                "Écris d'abord ce que tu as mangé, par ex. : 2 pains et un verre de jus.",
+                "Scrivi prima cosa hai mangiato, ad es.: 2 panini e un bicchiere di succo.",
+                "Schreib zuerst, was du gegessen hast, z. B.: 2 Brötchen und ein Glas Saft."
+            )
+            return@calcular
+        }
+        calculando = true
+        aviso = null
+        scope.launch {
+            val r = runCatching { FotoComida.estimarTexto(app, texto) }
+            calculando = false
+            r.onSuccess { e ->
+                // Se respeta lo que escribio el usuario; si es muy largo, el resumen de la IA.
+                val plato = if (texto.length <= 80) texto else e.plato
+                estimacion = e.copy(plato = plato)
+                platoTexto = plato
+                kcalTexto = e.kcal.toString()
+                aviso = Idioma.tr(
+                    "Cifra aproximada: revísala y pulsa Guardar.", "Approximate number: check it and tap Save.",
+                    "Número aproximado: confira e toque em Salvar.", "Chiffre approximatif : vérifie-le et appuie sur Enregistrer.",
+                    "Numero approssimativo: controllalo e tocca Salva.", "Ungefährer Wert: prüfe ihn und tippe auf Speichern."
+                )
+            }.onFailure {
+                com.pandafit.app.data.RegistroErrores.anotar(ctx, "Comidas: estimar texto", it)
+                aviso = it.message ?: Idioma.tr(
+                    "No se pudo calcular la comida.", "Couldn't calculate the meal.", "Não foi possível calcular a refeição.",
+                    "Impossible de calculer le repas.", "Impossibile calcolare il pasto.", "Mahlzeit konnte nicht berechnet werden."
+                )
+            }
+        }
+    }
 
     val limpiar: () -> Unit = {
         producto = null
@@ -432,14 +476,20 @@ fun ComidasScreen(onBack: () -> Unit) {
                         }
                         producto?.let { pr -> PanelProducto(pr, gramosTexto, nf, aplicarGramos) }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PandaGlassTextField(
-                                value = platoTexto,
-                                onValueChange = { platoTexto = it.take(80) },
-                                modifier = Modifier.weight(2f),
-                                placeholder = Idioma.tr("Plato", "Dish", "Prato", "Plat", "Piatto", "Gericht"),
-                                imeAction = ImeAction.Next
-                            )
+                        // 0.3.6: el plato ocupa todo el ancho (se puede describir con cantidades)
+                        // y, debajo, las kcal y el boton para que las calcule la IA.
+                        PandaGlassTextField(
+                            value = platoTexto,
+                            onValueChange = { platoTexto = it.take(200) },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = Idioma.tr(
+                                "¿Qué comiste? Ej.: 2 panes, un vaso de jugo", "What did you eat? E.g. 2 slices of bread, a glass of juice",
+                                "O que você comeu? Ex.: 2 pães, um copo de suco", "Qu'as-tu mangé ? Ex. : 2 pains, un verre de jus",
+                                "Cosa hai mangiato? Es.: 2 panini, un bicchiere di succo", "Was hast du gegessen? Z. B. 2 Brötchen, ein Glas Saft"
+                            ),
+                            imeAction = ImeAction.Next
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             PandaGlassTextField(
                                 value = kcalTexto,
                                 onValueChange = { v -> kcalTexto = v.filter { it.isDigit() }.take(4) },
@@ -449,7 +499,17 @@ fun ComidasScreen(onBack: () -> Unit) {
                                 imeAction = ImeAction.Done,
                                 onImeAction = guardar
                             )
+                            if (proveedorTexto != null && producto == null) {
+                                PandaGlassPill(
+                                    text = if (calculando) Idioma.tr("Calculando…", "Calculating…", "Calculando…", "Calcul…", "Calcolo…", "Berechne…")
+                                    else Idioma.tr("Calcular con IA", "Calculate with AI", "Calcular com IA", "Calculer avec l'IA", "Calcola con l'IA", "Mit KI berechnen"),
+                                    onClick = calcular,
+                                    modifier = Modifier.weight(1.3f).height(46.dp),
+                                    accent = lima
+                                )
+                            }
                         }
+                        if (calculando) LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = lima)
                         estimacion?.let { e ->
                             val chips = listOfNotNull(
                                 e.proteinasG?.let { Triple(txtProteinas(), it, COLOR_PROTEINA) },

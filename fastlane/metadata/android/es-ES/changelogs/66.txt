@@ -1,0 +1,2 @@
+* Comidas: escribe lo que comiste (por ejemplo «2 panes, un vaso de jugo y una sopa») y pulsa «Calcular con IA» para ver las kcal y los macros aproximados.
+* Limpieza interna: fuera textos y código sin uso.

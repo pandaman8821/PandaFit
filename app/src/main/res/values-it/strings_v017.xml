@@ -57,11 +57,6 @@
     <string name="wl_water">Acqua</string>
     <string name="wl_water_unit">bicchieri</string>
     <string name="wl_band_title">Il tuo braccialetto</string>
-    <string name="wl_band_sub">Se hai un braccialetto compatibile, colleghiamolo ora:</string>
-    <string name="wl_band_1">1. Attiva il Bluetooth e avvicina il braccialetto.</string>
-    <string name="wl_band_2">2. Tocca lo schermo per svegliarlo.</string>
-    <string name="wl_band_3">3. Chiudi l\'app DaFit se è aperta.</string>
-    <string name="wl_band_4">4. Tocca «Cerca braccialetto» e sceglilo dall\'elenco.</string>
     <string name="wl_no_band">Niente braccialetto? Nessun problema: Panda Fit conta i passi con il telefono.</string>
     <string name="wl_start">Inizia</string>
     <string name="wl_next">Avanti</string>
@@ -72,7 +67,6 @@
 
     <string name="wx_city_title">Il meteo per allenarti</string>
     <string name="wx_tap_to_see">Tocca per vedere il meteo dove sei</string>
-    <string name="wx_searching">Cerco la tua posizione…</string>
     <string name="wx_see">Vedi il meteo</string>
     <string name="wx_enable_location">Attiva la posizione per vedere il meteo dove sei.</string>
     <string name="wx_feels">Percepita</string>

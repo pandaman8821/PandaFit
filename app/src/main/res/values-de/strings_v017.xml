@@ -57,11 +57,6 @@
     <string name="wl_water">Wasser</string>
     <string name="wl_water_unit">Gläser</string>
     <string name="wl_band_title">Dein Armband</string>
-    <string name="wl_band_sub">Wenn du ein kompatibles Armband hast, verbinden wir es jetzt:</string>
-    <string name="wl_band_1">1. Schalte Bluetooth ein und halte das Armband nah.</string>
-    <string name="wl_band_2">2. Tippe auf sein Display, um es zu wecken.</string>
-    <string name="wl_band_3">3. Schließe die DaFit-App, falls sie offen ist.</string>
-    <string name="wl_band_4">4. Tippe auf „Armband suchen“ und wähle es aus der Liste.</string>
     <string name="wl_no_band">Kein Armband? Kein Problem: Panda Fit zählt deine Schritte mit dem Handy.</string>
     <string name="wl_start">Los geht\'s</string>
     <string name="wl_next">Weiter</string>
@@ -72,7 +67,6 @@
 
     <string name="wx_city_title">Das Wetter fürs Training</string>
     <string name="wx_tap_to_see">Tippe, um das Wetter an deinem Ort zu sehen</string>
-    <string name="wx_searching">Suche deinen Standort…</string>
     <string name="wx_see">Wetter ansehen</string>
     <string name="wx_enable_location">Schalte den Standort ein, um das Wetter an deinem Ort zu sehen.</string>
     <string name="wx_feels">Gefühlt</string>

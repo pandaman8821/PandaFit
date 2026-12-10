@@ -62,11 +62,6 @@
     <string name="wl_water">Agua</string>
     <string name="wl_water_unit">vasos</string>
     <string name="wl_band_title">Tu pulsera</string>
-    <string name="wl_band_sub">Si tienes una pulsera compatible, la conectamos ahora:</string>
-    <string name="wl_band_1">1. Enciende el Bluetooth y acerca la pulsera.</string>
-    <string name="wl_band_2">2. Toca su pantalla para despertarla.</string>
-    <string name="wl_band_3">3. Cierra la app DaFit si está abierta.</string>
-    <string name="wl_band_4">4. Pulsa «Buscar pulsera» y elígela en la lista.</string>
     <string name="wl_no_band">¿Sin pulsera? No pasa nada: Panda Fit cuenta tus pasos con el teléfono.</string>
     <string name="wl_start">Empezar</string>
     <string name="wl_next">Siguiente</string>
@@ -78,7 +73,6 @@
     <!-- Clima -->
     <string name="wx_city_title">El tiempo para entrenar</string>
     <string name="wx_tap_to_see">Toca para ver el tiempo de donde estás</string>
-    <string name="wx_searching">Buscando tu ubicación…</string>
     <string name="wx_see">Ver el tiempo</string>
     <string name="wx_enable_location">Activa la ubicación para ver el tiempo de donde estás.</string>
     <string name="wx_feels">Sensación</string>

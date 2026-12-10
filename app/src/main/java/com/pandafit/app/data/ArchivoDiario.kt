@@ -92,21 +92,8 @@ class ArchivoDiario(context: Context) {
     /** Para la copia de seguridad: todo el archivo como JSON (mismo formato que antes). */
     fun exportar(): String = exportarLista(_dias.value)
 
-    /**
-     * Restaura una copia (se mezcla: lo restaurado gana dia a dia). Escribe en
-     * la base de datos ANTES de volver: tras restaurar la app se reinicia.
-     */
-    @Synchronized
-    fun importar(texto: String): Int {
-        val entrada = leerLista(texto)
-        _dias.value = fusionar(_dias.value, entrada)
-        // Por la misma cola que las demas escrituras (asi ninguna anterior la pisa) y esperando a que acabe.
-        val filas = entrada.map { aFila(it) }
-        var fallo: Throwable? = null
-        runBlocking { escritor.launch { fallo = runCatching { dao.guardarTodos(filas) }.exceptionOrNull() }.join() }
-        fallo?.let { throw it }  // la restauracion avisa del error en vez de reiniciar sin datos
-        return entrada.size
-    }
+    // 0.3.6: se quito importar(): la copia restaura por las preferencias y la
+    // migracion (ver CopiaSeguridad.kt), nunca se llamaba.
 
     /** Carga la base de datos (migrando antes el texto viejo si hace falta). */
     private fun cargar(): List<ResumenDia> = runCatching {

@@ -5,6 +5,8 @@
 //  imagenes: la activa si es Gemini, OpenAI o Claude; si es DeepSeek (no ve
 //  imagenes) se usa otra de esas que tenga clave guardada. La foto no se
 //  guarda en ningun sitio.
+//  0.3.6: tambien estima lo que el usuario ESCRIBE que comio ("2 panes, un
+//  vaso de jugo"). Para eso vale cualquier IA con clave (DeepSeek incluida).
 // ============================================================================
 package com.pandafit.app.ai
 
@@ -27,6 +29,43 @@ object FotoComida {
     fun proveedor(app: PandaFitApplication): AiProvider? =
         (listOf(app.preferences.aiProvider) + QUE_VEN).distinct()
             .firstOrNull { it in QUE_VEN && !app.preferences.getApiKey(it).isNullOrBlank() }
+
+    /** 0.3.6: IA para estimar texto: la activa o, si no tiene clave, cualquiera que la tenga. */
+    fun proveedorTexto(app: PandaFitApplication): AiProvider? =
+        (listOf(app.preferences.aiProvider) + AiProvider.entries).distinct()
+            .firstOrNull { !app.preferences.getApiKey(it).isNullOrBlank() }
+
+    /** 0.3.6: estima kcal y macros de lo que el usuario escribio. Lanza una excepcion con mensaje claro si falla. */
+    suspend fun estimarTexto(app: PandaFitApplication, descripcion: String): EstimacionComida {
+        val p = proveedorTexto(app) ?: throw IllegalStateException(
+            Idioma.tr(
+                "Para calcular con IA hace falta una clave de IA. Añádela en los ajustes del asistente.",
+                "Calculating with AI needs an AI key. Add it in the assistant settings.",
+                "Para calcular com IA é preciso uma chave de IA. Adicione-a nos ajustes do assistente.",
+                "Pour calculer avec l'IA, il faut une clé d'IA. Ajoute-la dans les réglages de l'assistant.",
+                "Per calcolare con l'IA serve una chiave IA. Aggiungila nelle impostazioni dell'assistente.",
+                "Zum Berechnen mit KI brauchst du einen KI-Schlüssel. Füge ihn in den Assistent-Einstellungen hinzu."
+            )
+        )
+        val peticion = AiRequest(
+            systemInstruction = Comidas.sistemaTexto(),
+            turns = listOf(GeminiTurn(fromUser = true, text = Comidas.promptTexto(descripcion))),
+            temperature = 0.2f,
+            maxOutputTokens = 4_000,
+            rapido = true
+        )
+        val texto = app.aiClients.clientFor(p).chat(peticion)
+        return Comidas.interpretar(texto) ?: throw IllegalStateException(
+            Idioma.tr(
+                "La IA no entendió qué comiste. Escríbelo con cantidades, por ejemplo: 2 panes y un vaso de jugo.",
+                "The AI didn't understand what you ate. Write it with amounts, e.g.: 2 slices of bread and a glass of juice.",
+                "A IA não entendeu o que você comeu. Escreva com quantidades, por exemplo: 2 pães e um copo de suco.",
+                "L'IA n'a pas compris ce que tu as mangé. Écris-le avec les quantités, par ex. : 2 pains et un verre de jus.",
+                "L'IA non ha capito cosa hai mangiato. Scrivilo con le quantità, ad es.: 2 panini e un bicchiere di succo.",
+                "Die KI hat nicht verstanden, was du gegessen hast. Schreib es mit Mengen, z. B.: 2 Brötchen und ein Glas Saft."
+            )
+        )
+    }
 
     private fun errorFoto(): String = Idioma.tr(
         "No se pudo leer la foto.", "Couldn't read the photo.", "Não foi possível ler a foto.",

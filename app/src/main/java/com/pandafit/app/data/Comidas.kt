@@ -216,6 +216,10 @@ class Comidas(context: Context) {
         fun sistema(): String =
             "Eres un nutricionista que estima comidas a partir de una foto. Respondes SOLO con un objeto JSON válido, sin texto alrededor."
 
+        /** 0.3.6: instrucciones de sistema para estimar lo que el usuario escribe. */
+        fun sistemaTexto(): String =
+            "Eres un nutricionista que estima comidas a partir de lo que la persona cuenta que comió. Respondes SOLO con un objeto JSON válido, sin texto alrededor."
+
         /** Mensaje que acompana a la foto. [detalle] = lo que anade el usuario (opcional). */
         fun promptFoto(detalle: String, idioma: String = Idioma.nombreParaIa()): String = buildString {
             appendLine("Mira la foto y estima la comida que se ve (la ración que aparece en la foto).")
@@ -224,6 +228,21 @@ class Comidas(context: Context) {
             appendLine("""Usa números enteros. Si en la foto no hay comida, responde {"plato": "", "kcal": 0}.""")
             appendLine("""Escribe "plato" y "nota" en $idioma.""")
             if (detalle.isNotBlank()) appendLine("Detalles que da el usuario: ${detalle.trim().take(200)}")
+        }
+
+        /**
+         * 0.3.6: mensaje para estimar lo que el usuario ESCRIBE que comio
+         * ("2 panes, un vaso de jugo y una sopa"). Mismo JSON que la foto: asi
+         * se lee con [interpretar]. En "nota" va el desglose por alimento.
+         */
+        fun promptTexto(descripcion: String, idioma: String = Idioma.nombreParaIa()): String = buildString {
+            appendLine("El usuario apuntó a mano lo que comió. Estima las calorías y los macros del TOTAL, respetando las cantidades que dice.")
+            appendLine("Si no dice cantidad, supón una ración normal de un adulto. Piensa en comida casera latinoamericana si el plato lo es.")
+            appendLine("Lo que comió: ${descripcion.trim().take(300)}")
+            appendLine("Responde SOLO con este JSON, sin texto antes ni después:")
+            appendLine("""{"plato": "resumen corto de lo que comió", "kcal": 0, "proteinas_g": 0, "carbohidratos_g": 0, "grasas_g": 0, "nota": "desglose corto: cada alimento con sus kcal aproximadas"}""")
+            appendLine("""Usa números enteros. Si el texto no describe comida ni bebida, responde {"plato": "", "kcal": 0}.""")
+            appendLine("""Escribe "plato" y "nota" en $idioma.""")
         }
 
         /** Lee la respuesta de la IA (tolera ```json y numeros con texto). null si no hay comida. */

@@ -185,9 +185,6 @@
     <string name="health_privacy_note">Gesundheitsdaten werden auf deinem Handy analysiert. Nur zusammengefasste Werte werden mit deinem anonymen Firebase-Konto synchronisiert.</string>
 
     <string name="ai_title">KI-Fitnessassistent</string>
-    <string name="ai_api_key_save">Verschlüsselt speichern</string>
-    <string name="ai_validate">KI-Verbindung testen</string>
-    <string name="ai_delete_key">Löschen</string>
     <string name="ai_close">schließen</string>
     <string name="ai_privacy_body">Es werden nur zusammengefasste und anonyme Daten gesendet (Schritte, Schlaf, Puls, Kalorien). Dein Name, deine E-Mail, Telefonnummer, genauer Standort und Kennungen werden nie gesendet.</string>
     <string name="ai_thinking">Denke nach…</string>

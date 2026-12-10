@@ -185,9 +185,6 @@
     <string name="health_privacy_note">Os dados de saúde são analisados no seu telefone. Só números agregados são sincronizados com sua conta anônima do Firebase.</string>
 
     <string name="ai_title">Assistente IA Fitness</string>
-    <string name="ai_api_key_save">Salvar criptografada</string>
-    <string name="ai_validate">Testar conexão com a IA</string>
-    <string name="ai_delete_key">Apagar</string>
     <string name="ai_close">fechar</string>
     <string name="ai_privacy_body">Só são enviados dados agregados e anônimos (passos, sono, frequência, calorias). Seu nome, e-mail, telefone, localização exata e identificadores nunca são enviados.</string>
     <string name="ai_thinking">Pensando…</string>

@@ -1,0 +1,2 @@
+* Meals: type what you ate (e.g. "2 slices of bread, a glass of juice and a soup") and tap "Calculate with AI" to get approximate kcal and macros.
+* Internal cleanup: removed unused texts and code.

@@ -57,11 +57,6 @@
     <string name="wl_water">Water</string>
     <string name="wl_water_unit">glasses</string>
     <string name="wl_band_title">Your band</string>
-    <string name="wl_band_sub">If you have a compatible band, let\'s connect it now:</string>
-    <string name="wl_band_1">1. Turn on Bluetooth and bring the band close.</string>
-    <string name="wl_band_2">2. Tap its screen to wake it up.</string>
-    <string name="wl_band_3">3. Close the DaFit app if it is open.</string>
-    <string name="wl_band_4">4. Tap \"Find band\" and pick it from the list.</string>
     <string name="wl_no_band">No band? No problem: Panda Fit counts your steps with the phone.</string>
     <string name="wl_start">Start</string>
     <string name="wl_next">Next</string>
@@ -72,7 +67,6 @@
 
     <string name="wx_city_title">Weather for training</string>
     <string name="wx_tap_to_see">Tap to see the weather where you are</string>
-    <string name="wx_searching">Finding your location…</string>
     <string name="wx_see">See weather</string>
     <string name="wx_enable_location">Turn on location to see the weather where you are.</string>
     <string name="wx_feels">Feels like</string>

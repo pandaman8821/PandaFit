@@ -57,11 +57,6 @@
     <string name="wl_water">Eau</string>
     <string name="wl_water_unit">verres</string>
     <string name="wl_band_title">Ton bracelet</string>
-    <string name="wl_band_sub">Si tu as un bracelet compatible, connectons-le maintenant :</string>
-    <string name="wl_band_1">1. Active le Bluetooth et approche le bracelet.</string>
-    <string name="wl_band_2">2. Touche son écran pour le réveiller.</string>
-    <string name="wl_band_3">3. Ferme l\'app DaFit si elle est ouverte.</string>
-    <string name="wl_band_4">4. Touche « Chercher le bracelet » et choisis-le dans la liste.</string>
     <string name="wl_no_band">Pas de bracelet ? Pas de souci : Panda Fit compte tes pas avec le téléphone.</string>
     <string name="wl_start">Commencer</string>
     <string name="wl_next">Suivant</string>
@@ -72,7 +67,6 @@
 
     <string name="wx_city_title">La météo pour s\'entraîner</string>
     <string name="wx_tap_to_see">Touche pour voir la météo là où tu es</string>
-    <string name="wx_searching">Recherche de ta position…</string>
     <string name="wx_see">Voir la météo</string>
     <string name="wx_enable_location">Active la localisation pour voir la météo là où tu es.</string>
     <string name="wx_feels">Ressenti</string>
