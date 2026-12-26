@@ -78,7 +78,7 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
     private val factory: AiClientFactory = pandaApp.aiClients
 
     // ------------------------------------------------------------------ VOZ
-    // 0.0.6: voz natural de IA (Gemini/OpenAI) con respaldo en la del telefono.
+    // 0.0.6: voz natural de IA (Gemini) con respaldo en la del telefono.
     private val voz = VozPanda(
         context = application,
         scope = viewModelScope,
@@ -215,7 +215,7 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Boton "Probar voz". */
     fun testVoice() {
-        voz.probar(_state.value.naturalVoice, _state.value.provider, estiloVoz())
+        voz.probar(_state.value.naturalVoice, estiloVoz())
         mostrarAvisoVoz()
     }
 
@@ -231,12 +231,12 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
         // 0.1.4: las lecturas AUTOMATICAS usan la voz del telefono (instantanea y
         // sin limites). La voz natural de IA se reserva para el boton "Escuchar"
         // de cada mensaje: asi el cupo gratuito se gasta solo en lo que quieres oir.
-        voz.hablar(text, natural = false, proveedor = _state.value.provider, estilo = estiloVoz())
+        voz.hablar(text, natural = false, estilo = estiloVoz())
     }
 
     /** 0.1.4: boton "Escuchar" de un mensaje: voz natural de IA (si esta activada). */
     fun listen(text: String) {
-        voz.hablar(text, _state.value.naturalVoice, _state.value.provider, estiloVoz())
+        voz.hablar(text, _state.value.naturalVoice, estiloVoz())
         mostrarAvisoVoz()
     }
 

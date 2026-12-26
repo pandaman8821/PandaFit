@@ -522,6 +522,8 @@ class FirebaseHealthViewModel(application: Application) : AndroidViewModel(appli
                 prefs.cachedToday = mezcla
                 _healthConnectGranted.value = true
                 prefs.healthConnectGranted = true
+                // 0.3.8: el aviso de permisos se quita en cuanto ya se puede leer.
+                if (_syncMessage.value == txt(R.string.sync_hc_no_perm)) _syncMessage.value = ""
                 val series = healthConnect.readHistory(7, prefs.stepGoal)
                 if (series.isNotEmpty()) {
                     _history.value = MetricSeries(series)

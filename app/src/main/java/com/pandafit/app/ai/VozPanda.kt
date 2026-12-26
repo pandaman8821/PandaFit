@@ -1,8 +1,9 @@
 ﻿// ============================================================================
 //  Panda Fit - VozPanda.kt
 //  VOZ DEL ASISTENTE.
-//    * VOZ NATURAL (si hay clave de Gemini u OpenAI): la genera la IA del
-//      usuario y suena humana.
+//    * VOZ NATURAL (si hay clave de Gemini): la genera la IA y suena humana.
+//      0.3.8: ya no se usa la de OpenAI (apaga sus modelos de voz el
+//      6-ene-2027 y el reemplazo es otra API, de pago).
 //      0.0.8: UNA sola peticion por respuesta (antes una por trozo: lento y
 //      gastaba enseguida el limite gratuito, y al llegar al limite cambiaba a
 //      la voz del telefono a mitad de lectura). El audio se reproduce MIENTRAS
@@ -42,7 +43,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.ByteBuffer
@@ -118,7 +118,7 @@ class VozPanda(
     }
 
     /** Habla el texto entero. [natural] = intentar la voz de IA. */
-    fun hablar(texto: String, natural: Boolean, proveedor: AiProvider, estilo: Estilo) {
+    fun hablar(texto: String, natural: Boolean, estilo: Estilo) {
         parar()
         ultimoAviso = null
         val frases = TextoHablado.frases(texto, idioma = Idioma.actual())
@@ -126,8 +126,7 @@ class VozPanda(
         onHablando(true)
         runCatching { audio?.requestAudioFocus(foco) }
         val enPausa = System.currentTimeMillis() < pausaHasta
-        val origen = if (natural && !naturalRota && !enPausa) elegirOrigen(proveedor) else null
-        if (origen == null) { telefono(frases); return }
+        if (!natural || naturalRota || enPausa || !hayVozNatural()) { telefono(frases); return }
         val limpio = frases.joinToString(" ")
         trabajo = scope.launch(Dispatchers.IO) {
             // Textos enormes se parten en pocas partes grandes (max ~3500 caracteres).
@@ -136,10 +135,7 @@ class VozPanda(
             try {
                 for (parte in partes) {
                     ensureActive()
-                    when (origen) {
-                        Origen.GEMINI -> geminiStream(parte, estilo) { sonoAlgo = true }
-                        Origen.OPENAI -> openaiStream(parte, estilo) { sonoAlgo = true }
-                    }
+                    geminiStream(parte, estilo) { sonoAlgo = true }
                 }
                 withContext(Dispatchers.Main) { terminar() }
             } catch (c: kotlinx.coroutines.CancellationException) {
@@ -170,9 +166,9 @@ class VozPanda(
     }
 
     /** Prueba rapida (boton "Probar voz"): permite reintentar la natural. */
-    fun probar(natural: Boolean, proveedor: AiProvider, estilo: Estilo) {
+    fun probar(natural: Boolean, estilo: Estilo) {
         naturalRota = false
-        hablar(context.getString(com.pandafit.app.R.string.voice_test_phrase), natural, proveedor, estilo)
+        hablar(context.getString(com.pandafit.app.R.string.voice_test_phrase), natural, estilo)
     }
 
     fun parar() {
@@ -211,21 +207,11 @@ class VozPanda(
     }
 
     // ---------------------------------------------------------- VOZ NATURAL
-    private enum class Origen { GEMINI, OPENAI }
-
-    /** Usa el proveedor activo si tiene voz; si no, cualquier clave guardada que la tenga. */
-    private fun elegirOrigen(activo: AiProvider): Origen? {
-        val orden = when (activo) {
-            AiProvider.OPENAI -> listOf(AiProvider.OPENAI, AiProvider.GEMINI)
-            else -> listOf(AiProvider.GEMINI, AiProvider.OPENAI)
-        }
-        val p = orden.firstOrNull { !clave(it).isNullOrBlank() }
-        if (p == null) ultimoAviso = context.getString(com.pandafit.app.R.string.voice_need_key)
-        return when (p) {
-            AiProvider.GEMINI -> Origen.GEMINI
-            AiProvider.OPENAI -> Origen.OPENAI
-            else -> null
-        }
+    /** 0.3.8: la voz natural solo sale de Gemini: vale con tener su clave, sea cual sea la IA del chat. */
+    private fun hayVozNatural(): Boolean {
+        if (!clave(AiProvider.GEMINI).isNullOrBlank()) return true
+        ultimoAviso = context.getString(com.pandafit.app.R.string.voice_need_key)
+        return false
     }
 
     private fun abrir(url: String, cuerpo: String, cabeceras: Map<String, String>): HttpURLConnection {
@@ -366,51 +352,10 @@ class VozPanda(
         }.orEmpty()
     }.getOrDefault(emptyList())
 
-    /** OpenAI TTS en streaming: PCM 24 kHz que se reproduce mientras llega. */
-    private suspend fun openaiStream(texto: String, estilo: Estilo, alSonar: () -> Unit) {
-        val key = clave(AiProvider.OPENAI) ?: error("sin clave")
-        val voz = if (estilo == Estilo.MASCULINA) "ash" else "coral"
-        fun cuerpo(modelo: String) = buildJsonObject {
-            put("model", modelo); put("voice", voz); put("input", texto); put("response_format", "pcm")
-            // 0.1.9: la indicacion de voz en el idioma de la app (antes siempre "español latino").
-            if (modelo != "tts-1") put("instructions", Idioma.tr(
-                "Habla en español latino, cálido, cercano y natural, como un entrenador amigo. Ritmo tranquilo.",
-                "Speak in English, warm, friendly and natural, like a coach who is also a friend. Calm pace.",
-                "Fale em português do Brasil, com voz calorosa, próxima e natural, como um treinador amigo. Ritmo tranquilo.",
-                "Parle en français, de façon chaleureuse, proche et naturelle, comme un coach ami. Rythme posé.",
-                "Parla in italiano, in modo caloroso, vicino e naturale, come un allenatore amico. Ritmo tranquillo.",
-                "Sprich auf Deutsch, warm, nahbar und natürlich, wie ein befreundeter Trainer. Ruhiges Tempo."
-            ))
-        }.toString()
-        val con = try {
-            abrir("https://api.openai.com/v1/audio/speech", cuerpo("gpt-4o-mini-tts"), mapOf("Authorization" to "Bearer $key"))
-        } catch (e: HttpError) {
-            if (e.code != 404 && e.code != 400) throw e
-            abrir("https://api.openai.com/v1/audio/speech", cuerpo("tts-1"), mapOf("Authorization" to "Bearer $key"))
-        }
-        val rep = Reproductor(24_000)
-        con.inputStream.use { leerEnTrozos(it) { trozo -> rep.escribir(trozo, alSonar) } }
-        con.disconnect()
-        if (rep.bytes == 0L) { liberarPista(); error("respuesta sin audio") }
-        rep.terminar()
-    }
-
-    private suspend fun leerEnTrozos(entrada: InputStream, cada: (ByteArray) -> Unit) {
-        val buf = ByteArray(8192)
-        while (true) {
-            coroutineContext.ensureActive()
-            val n = entrada.read(buf)
-            if (n < 0) break
-            if (n > 0) cada(buf.copyOf(n))
-        }
-    }
-
     companion object {
         private const val TAG = "VozPanda"
-        // 0.0.10: voces actuales de Google (las 2.5 se apagan el 18-dic-2026).
-        private val MODELOS_GEMINI_TTS = listOf(
-            "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"
-        )
+        // 0.3.8: voces actuales de Google (fuera la 2.5: se apaga el 30-ene-2027).
+        internal val MODELOS_GEMINI_TTS = listOf("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts")
 
         /** Cabecera WAV para PCM 16 bits mono. Funcion pura. */
         fun wav(pcm: ByteArray, hz: Int): ByteArray {

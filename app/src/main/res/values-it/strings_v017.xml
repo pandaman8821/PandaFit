@@ -226,7 +226,7 @@
     <string name="ai_speed_fast_sub">Risposte più brevi e veloci.</string>
     <string name="ai_speed_detailed_sub">Il modello ragiona di più: più lento, ma analizza a fondo.</string>
     <string name="ai_voice_natural">Voce naturale</string>
-    <string name="ai_voice_natural_sub">Solo quando tocchi «Ascolta». Usa la voce del tuo fornitore di IA (consuma quota); se non funziona, parla la voce del telefono.</string>
+    <string name="ai_voice_natural_sub">Solo quando tocchi «Ascolta». Usa la voce di Gemini anche se chatti con un\'altra IA: serve una chiave Gemini salvata e consuma la sua quota. Senza, o se non funziona, parla la voce del telefono.</string>
     <string name="ai_voice_male">Maschile</string>
     <string name="ai_voice_female">Femminile</string>
     <string name="ai_voice_test">Prova voce</string>
@@ -273,6 +273,6 @@
 
     <string name="voice_limit_minute">Limite voce al minuto: torno alla voce naturale tra %1$d s. Intanto parlo con la voce del telefono.</string>
     <string name="voice_limit_day">La voce naturale gratuita è finita per oggi. Parlo con la voce del telefono.</string>
-    <string name="voice_need_key">La voce naturale richiede una chiave Gemini o OpenAI. Parlo con la voce del telefono.</string>
+    <string name="voice_need_key">La voce naturale richiede una chiave Gemini (OpenAI ritira la sua a gennaio 2027). Parlo con la voce del telefono.</string>
     <string name="voice_test_phrase">Ciao, sono il tuo panda. Questa è la mia voce quando ti leggo i rapporti.</string>
 </resources>

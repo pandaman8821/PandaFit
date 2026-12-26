@@ -22,8 +22,8 @@ data class EstadoAyuno(val inicioMs: Long = 0L, val horas: Int = 16) {
 
 object Ayuno {
 
-    private const val PREFS = "panda_ayuno"
-    private const val K_INICIO = "inicio"
+    internal const val PREFS = "panda_ayuno"
+    internal const val K_INICIO = "inicio"
     private const val K_HORAS = "horas"
     private const val K_AVISADO = "avisado_inicio"
     private const val K_HISTORIAL = "historial"
@@ -88,6 +88,10 @@ object Ayuno {
     fun cumplidos(h: List<Triple<String, Int, Int>>): Int = h.count { (_, min, horas) -> min >= horas * 60 }
 
     // ---------------------------------------------------------------- calculos puros
+
+    /** 0.3.8: al restaurar una copia solo se reanuda un ayuno en curso que empezo hace menos de un dia. */
+    fun reanudable(inicioMs: Long, ahoraMs: Long): Boolean =
+        inicioMs > 0L && ahoraMs - inicioMs in 0L until 24 * EstadoAyuno.HORA_MS
 
     /** Fraccion hecha (0..1). */
     fun progreso(e: EstadoAyuno, ahoraMs: Long): Float =

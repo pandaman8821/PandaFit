@@ -448,12 +448,12 @@ fun ComidasScreen(onBack: () -> Unit) {
                         } else if (proveedor == null) {
                             Text(
                                 Idioma.tr(
-                                    "Para usar la foto hace falta una clave de Gemini, OpenAI o Claude (DeepSeek no ve imágenes). Mientras tanto puedes apuntar a mano.",
-                                    "Photos need a Gemini, OpenAI or Claude key (DeepSeek can't see images). Meanwhile you can log by hand.",
-                                    "Para usar a foto é preciso uma chave do Gemini, OpenAI ou Claude (o DeepSeek não vê imagens). Enquanto isso, anote à mão.",
-                                    "Pour utiliser la photo, il faut une clé Gemini, OpenAI ou Claude (DeepSeek ne voit pas les images). En attendant, note à la main.",
-                                    "Per usare la foto serve una chiave di Gemini, OpenAI o Claude (DeepSeek non vede le immagini). Intanto puoi annotare a mano.",
-                                    "Für Fotos brauchst du einen Gemini-, OpenAI- oder Claude-Schlüssel (DeepSeek sieht keine Bilder). Bis dahin kannst du von Hand eintragen."
+                                    "Para usar la foto hace falta una clave de Gemini, OpenAI, Claude o DeepSeek. Mientras tanto puedes apuntar a mano.",
+                                    "Photos need a Gemini, OpenAI, Claude or DeepSeek key. Meanwhile you can log by hand.",
+                                    "Para usar a foto é preciso uma chave do Gemini, OpenAI, Claude ou DeepSeek. Enquanto isso, anote à mão.",
+                                    "Pour utiliser la photo, il faut une clé Gemini, OpenAI, Claude ou DeepSeek. En attendant, note à la main.",
+                                    "Per usare la foto serve una chiave di Gemini, OpenAI, Claude o DeepSeek. Intanto puoi annotare a mano.",
+                                    "Für Fotos brauchst du einen Gemini-, OpenAI-, Claude- oder DeepSeek-Schlüssel. Bis dahin kannst du von Hand eintragen."
                                 ),
                                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

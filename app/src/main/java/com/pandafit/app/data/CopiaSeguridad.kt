@@ -3,8 +3,9 @@
 //  v26: COPIA DE SEGURIDAD en un archivo .json que el usuario guarda donde
 //  quiera (Drive, Descargas, WhatsApp a si mismo...) y RESTAURACION en otro
 //  movil. Incluye: metas y perfil, archivo de dias, entrenamientos, medallas,
-//  el dia de hoy y el sueno guardado.
-//  NO incluye: claves de IA (van cifradas con una llave que solo existe en este
+//  el dia de hoy, el sueno guardado y (0.3.8) ayunos, recuerdos del asistente
+//  y orden del Inicio.
+//  NO incluye: la conversacion del chat, claves de IA (van cifradas con una llave que solo existe en este
 //  telefono), la direccion de la pulsera ni identificadores.
 //
 //  0.3.4: el archivo de dias vive en la base de datos (Room). La copia lo
@@ -40,8 +41,16 @@ object CopiaSeguridad {
         SharedPreferencesHelper.PREFS_NAME, "panda_archivo", "panda_entrenos", "panda_logros",
         "panda_dia", "panda_sueno", "panda_avisos", "panda_peso",
         // 0.2.5: comidas, retos con amigos y ajuste del mapa sin conexion.
-        "panda_comidas", "panda_retos", "panda_mapa"
+        "panda_comidas", "panda_retos", "panda_mapa",
+        // 0.3.8: ayunos, lo que el asistente recuerda de ti y el orden del Inicio.
+        "panda_ayuno", "panda_memoria", "panda_inicio"
     )
+
+    /** 0.3.8: que archivos entran en la copia (para las pruebas). */
+    internal fun incluye(archivo: String): Boolean = archivo in ARCHIVOS
+
+    /** 0.3.8: la conversacion del chat no sale en la copia (solo los recuerdos). */
+    internal fun privada(archivo: String, clave: String): Boolean = archivo == "panda_memoria" && clave == "chat"
 
     /** Claves que NUNCA salen en la copia (secretas o ligadas a este movil). */
     fun excluida(clave: String): Boolean =
@@ -78,7 +87,7 @@ object CopiaSeguridad {
                         val claveLista = EN_BASE_DE_DATOS[nombre]
                         if (claveLista != null) put(claveLista, valor(listas.getValue(nombre))!!)
                         prefs.all.forEach { (k, v) ->
-                            if (excluida(k) || v == null || k == claveLista || k == K_MIGRADO) return@forEach
+                            if (excluida(k) || privada(nombre, k) || v == null || k == claveLista || k == K_MIGRADO) return@forEach
                             put(k, valor(v) ?: return@forEach)
                         }
                     })
@@ -126,9 +135,12 @@ object CopiaSeguridad {
             if (nombre !in ARCHIVOS) return@forEach
             val editor = context.getSharedPreferences(nombre, Context.MODE_PRIVATE).edit()
             contenido.jsonObject.forEach { (k, e) ->
-                if (excluida(k) || k == K_MIGRADO) return@forEach
+                if (excluida(k) || privada(nombre, k) || k == K_MIGRADO) return@forEach
                 val o = e.jsonObject
                 val v = o["v"] ?: return@forEach
+                // Un ayuno a medias de una copia vieja no se reanuda (contaria dias enteros).
+                if (nombre == Ayuno.PREFS && k == Ayuno.K_INICIO &&
+                    !Ayuno.reanudable(v.jsonPrimitive.long, System.currentTimeMillis())) return@forEach
                 when (o["t"]?.jsonPrimitive?.content) {
                     "s" -> editor.putString(k, v.jsonPrimitive.content)
                     "i" -> editor.putInt(k, v.jsonPrimitive.int)

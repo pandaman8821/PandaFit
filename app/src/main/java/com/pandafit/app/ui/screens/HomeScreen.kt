@@ -428,10 +428,9 @@ private fun HomeHeader(state: PandaUiState, syncMessage: String) {
     val greeting = java.time.LocalDate.now()
         .format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault()))
         .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -507,29 +506,38 @@ private fun HomeHeader(state: PandaUiState, syncMessage: String) {
                         PandaFitTheme.colors.distance
                     }
                 )
-                Spacer(Modifier.height(6.dp))
-            }
-            // 0.0.5: sin Firebase configurado no hay nube: no se muestra "Nube lista"
-            // ni "N pendiente(s) de subir" (solo los mensajes puntuales).
-            val nubeActiva = remember { com.pandafit.app.PandaFitApplication.get().repository.firebaseReady }
-            if (nubeActiva || syncMessage.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = if (state.online) Icons.Filled.CloudDone else Icons.Filled.CloudOff,
-                    contentDescription = null,
-                    tint = if (state.online) MaterialTheme.colorScheme.secondary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(15.dp)
-                )
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    text = if (syncMessage.isNotBlank()) syncMessage
-                    else if (state.online) stringResource(R.string.home_cloud_ready)
-                    else stringResource(R.string.home_no_network),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
+    }
+    // 0.0.5: sin Firebase configurado no hay nube: no se muestra "Nube lista"
+    // ni "N pendiente(s) de subir" (solo los mensajes puntuales).
+    // 0.3.8: el aviso va en SU PROPIA linea. Antes iba junto a la fecha y un
+    // texto largo la aplastaba (salia una letra por linea).
+    val nubeActiva = remember { com.pandafit.app.PandaFitApplication.get().repository.firebaseReady }
+    if (nubeActiva || syncMessage.isNotBlank()) {
+        Spacer(Modifier.height(8.dp))
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = when {
+                    syncMessage.isNotBlank() -> Icons.Outlined.Info
+                    state.online -> Icons.Filled.CloudDone
+                    else -> Icons.Filled.CloudOff
+                },
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = if (syncMessage.isNotBlank()) syncMessage
+                else if (state.online) stringResource(R.string.home_cloud_ready)
+                else stringResource(R.string.home_no_network),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
     }
 }
 

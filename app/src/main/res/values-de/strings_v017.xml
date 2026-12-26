@@ -226,7 +226,7 @@
     <string name="ai_speed_fast_sub">Kürzere, schnellere Antworten.</string>
     <string name="ai_speed_detailed_sub">Das Modell denkt mehr nach: langsamer, aber gründlicher.</string>
     <string name="ai_voice_natural">Natürliche Stimme</string>
-    <string name="ai_voice_natural_sub">Nur wenn du auf „Anhören“ tippst. Nutzt die Stimme deines KI-Anbieters (verbraucht Kontingent); wenn es nicht klappt, spricht die Handystimme.</string>
+    <string name="ai_voice_natural_sub">Nur wenn du auf „Anhören“ tippst. Nutzt die Gemini-Stimme, auch wenn du mit einer anderen KI chattest: Dafür brauchst du einen gespeicherten Gemini-Schlüssel, und es verbraucht dessen Kontingent. Ohne ihn oder bei Fehlern spricht die Handystimme.</string>
     <string name="ai_voice_male">Männlich</string>
     <string name="ai_voice_female">Weiblich</string>
     <string name="ai_voice_test">Stimme testen</string>
@@ -273,6 +273,6 @@
 
     <string name="voice_limit_minute">Stimmen-Limit pro Minute: In %1$d s wieder natürliche Stimme. Bis dahin spreche ich mit der Handystimme.</string>
     <string name="voice_limit_day">Die kostenlose natürliche Stimme ist für heute aufgebraucht. Ich spreche mit der Handystimme.</string>
-    <string name="voice_need_key">Die natürliche Stimme braucht einen Gemini- oder OpenAI-Schlüssel. Ich spreche mit der Handystimme.</string>
+    <string name="voice_need_key">Die natürliche Stimme braucht einen Gemini-Schlüssel (OpenAI stellt seine Stimme im Januar 2027 ein). Ich spreche mit der Handystimme.</string>
     <string name="voice_test_phrase">Hallo, ich bin dein Panda. So klinge ich, wenn ich dir deine Berichte vorlese.</string>
 </resources>

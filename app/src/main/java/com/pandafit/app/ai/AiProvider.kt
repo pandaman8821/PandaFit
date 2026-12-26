@@ -163,7 +163,7 @@ data class AiRequest(
     val model: String? = null,
     /** 0.1.3: modo rapido: pedir al modelo que razone poco (responde antes). */
     val rapido: Boolean = false,
-    /** 0.2.5: foto adjunta al ULTIMO mensaje del usuario (comidas). DeepSeek no la admite. */
+    /** 0.2.5: foto adjunta al ULTIMO mensaje del usuario (comidas). En DeepSeek solo la admite deepseek-flash. */
     val imagen: ImagenIA? = null
 )
 

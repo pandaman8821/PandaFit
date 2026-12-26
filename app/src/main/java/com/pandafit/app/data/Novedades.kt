@@ -23,6 +23,34 @@ object Novedades {
     private const val K_VISTA = "ultima_version_vista"
 
     val LISTA: List<Novedad> = listOf(
+        Novedad(68, "0.3.8") {
+            listOf(
+                Idioma.tr(
+                    "Copia de seguridad más completa: ahora guarda tus ayunos, lo que el asistente recuerda de ti y el orden del Inicio.",
+                    "More complete backup: it now keeps your fasts, what the assistant remembers about you and your Home layout.",
+                    "Backup mais completo: agora guarda seus jejuns, o que o assistente lembra de você e a ordem do Início.",
+                    "Sauvegarde plus complète : elle garde désormais tes jeûnes, ce que l'assistant retient de toi et l'ordre de l'accueil.",
+                    "Backup più completo: ora salva i digiuni, ciò che l'assistente ricorda di te e l'ordine della Home.",
+                    "Vollständigere Sicherung: Sie enthält jetzt dein Fasten, was sich der Assistent über dich merkt, und die Reihenfolge der Startseite."
+                ) to false,
+                Idioma.tr(
+                    "La voz natural ahora es siempre la de Gemini, aunque chatees con otra IA (OpenAI retira la suya en enero). Sin clave de Gemini, lee la voz del teléfono.",
+                    "Natural voice is now always Gemini's, even if you chat with another AI (OpenAI retires its voice in January). Without a Gemini key, the phone voice reads.",
+                    "A voz natural agora é sempre a do Gemini, mesmo que você converse com outra IA (a OpenAI retira a dela em janeiro). Sem chave do Gemini, lê a voz do telefone.",
+                    "La voix naturelle est désormais toujours celle de Gemini, même avec une autre IA (OpenAI retire la sienne en janvier). Sans clé Gemini, la voix du téléphone lit.",
+                    "La voce naturale ora è sempre quella di Gemini, anche se chatti con un'altra IA (OpenAI ritira la sua a gennaio). Senza chiave Gemini legge la voce del telefono.",
+                    "Die natürliche Stimme kommt jetzt immer von Gemini, auch wenn du mit einer anderen KI chattest (OpenAI stellt seine im Januar ein). Ohne Gemini-Schlüssel liest die Handystimme."
+                ) to false,
+                Idioma.tr(
+                    "Fotos de comida también con DeepSeek.",
+                    "Meal photos now work with DeepSeek too.",
+                    "Fotos de comida também com o DeepSeek.",
+                    "Photos de repas aussi avec DeepSeek.",
+                    "Foto dei pasti anche con DeepSeek.",
+                    "Essensfotos jetzt auch mit DeepSeek."
+                ) to true
+            )
+        },
         Novedad(67, "0.3.7") {
             listOf(
                 Idioma.tr(

@@ -2,9 +2,9 @@
 //  Panda Fit - FotoComida.kt
 //  0.2.5: ESTIMAR UNA COMIDA CON FOTO (solo version completa). La foto se
 //  reduce a 1024 px (JPEG) y se manda UNA vez a la IA del usuario que vea
-//  imagenes: la activa si es Gemini, OpenAI o Claude; si es DeepSeek (no ve
-//  imagenes) se usa otra de esas que tenga clave guardada. La foto no se
+//  imagenes: la activa o, si no tiene clave, otra que la tenga. La foto no se
 //  guarda en ningun sitio.
+//  0.3.8: DeepSeek tambien vale (solo su modelo Flash ve imagenes; V4 Pro no).
 //  0.3.6: tambien estima lo que el usuario ESCRIBE que comio ("2 panes, un
 //  vaso de jugo"). Para eso vale cualquier IA con clave (DeepSeek incluida).
 // ============================================================================
@@ -23,12 +23,18 @@ import kotlin.math.roundToInt
 
 object FotoComida {
 
-    private val QUE_VEN = listOf(AiProvider.GEMINI, AiProvider.OPENAI, AiProvider.CLAUDE)
+    private val QUE_VEN = listOf(AiProvider.GEMINI, AiProvider.OPENAI, AiProvider.CLAUDE, AiProvider.DEEPSEEK)
+
+    /** 0.3.8: la activa si tiene clave; si no, la primera que la tenga. Funcion pura. */
+    internal fun elegir(activa: AiProvider, tieneClave: (AiProvider) -> Boolean): AiProvider? =
+        (listOf(activa) + QUE_VEN).distinct().firstOrNull(tieneClave)
+
+    /** 0.3.8: modelo para la foto (null = el elegido). En DeepSeek solo Flash ve imagenes. */
+    internal fun modeloParaFoto(p: AiProvider): String? = if (p == AiProvider.DEEPSEEK) "deepseek-flash" else null
 
     /** La IA que se usara (null si no hay clave de ninguna que vea imagenes). */
     fun proveedor(app: PandaFitApplication): AiProvider? =
-        (listOf(app.preferences.aiProvider) + QUE_VEN).distinct()
-            .firstOrNull { it in QUE_VEN && !app.preferences.getApiKey(it).isNullOrBlank() }
+        elegir(app.preferences.aiProvider) { !app.preferences.getApiKey(it).isNullOrBlank() }
 
     /** 0.3.6: IA para estimar texto: la activa o, si no tiene clave, cualquiera que la tenga. */
     fun proveedorTexto(app: PandaFitApplication): AiProvider? =
@@ -103,12 +109,12 @@ object FotoComida {
     suspend fun estimar(app: PandaFitApplication, jpeg: ByteArray, detalle: String): EstimacionComida {
         val p = proveedor(app) ?: throw IllegalStateException(
             Idioma.tr(
-                "Para estimar con foto hace falta una clave de Gemini, OpenAI o Claude (DeepSeek no ve imágenes). Añádela en los ajustes del asistente.",
-                "Photo estimates need a Gemini, OpenAI or Claude key (DeepSeek can't see images). Add it in the assistant settings.",
-                "Para estimar com foto é preciso uma chave do Gemini, OpenAI ou Claude (o DeepSeek não vê imagens). Adicione-a nos ajustes do assistente.",
-                "Pour estimer avec une photo, il faut une clé Gemini, OpenAI ou Claude (DeepSeek ne voit pas les images). Ajoutez-la dans les réglages de l'assistant.",
-                "Per stimare con una foto serve una chiave di Gemini, OpenAI o Claude (DeepSeek non vede le immagini). Aggiungila nelle impostazioni dell'assistente.",
-                "Für Foto-Schätzungen brauchst du einen Gemini-, OpenAI- oder Claude-Schlüssel (DeepSeek sieht keine Bilder). Füge ihn in den Assistent-Einstellungen hinzu."
+                "Para estimar con foto hace falta una clave de Gemini, OpenAI, Claude o DeepSeek. Añádela en los ajustes del asistente.",
+                "Photo estimates need a Gemini, OpenAI, Claude or DeepSeek key. Add it in the assistant settings.",
+                "Para estimar com foto é preciso uma chave do Gemini, OpenAI, Claude ou DeepSeek. Adicione-a nos ajustes do assistente.",
+                "Pour estimer avec une photo, il faut une clé Gemini, OpenAI, Claude ou DeepSeek. Ajoutez-la dans les réglages de l'assistant.",
+                "Per stimare con una foto serve una chiave di Gemini, OpenAI, Claude o DeepSeek. Aggiungila nelle impostazioni dell'assistente.",
+                "Für Foto-Schätzungen brauchst du einen Gemini-, OpenAI-, Claude- oder DeepSeek-Schlüssel. Füge ihn in den Assistent-Einstellungen hinzu."
             )
         )
         val peticion = AiRequest(
@@ -116,6 +122,7 @@ object FotoComida {
             turns = listOf(GeminiTurn(fromUser = true, text = Comidas.promptFoto(detalle))),
             temperature = 0.2f,
             maxOutputTokens = 4_000,
+            model = modeloParaFoto(p),
             rapido = true,
             imagen = ImagenIA("image/jpeg", Base64.encodeToString(jpeg, Base64.NO_WRAP))
         )

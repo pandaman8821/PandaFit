@@ -1,0 +1,3 @@
+* More complete backup: it now keeps your fasts, what the assistant remembers about you and your Home layout.
+* Natural voice is now always Gemini's, even if you chat with another AI (OpenAI retires its voice in January). Without a Gemini key, the phone voice reads.
+* Meal photos now work with DeepSeek too.

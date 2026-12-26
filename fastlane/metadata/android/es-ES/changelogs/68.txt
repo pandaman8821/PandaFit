@@ -1,0 +1,3 @@
+* Copia de seguridad más completa: ahora guarda tus ayunos, lo que el asistente recuerda de ti y el orden del Inicio.
+* La voz natural ahora es siempre la de Gemini, aunque chatees con otra IA (OpenAI retira la suya en enero). Sin clave de Gemini, lee la voz del teléfono.
+* Fotos de comida también con DeepSeek.
