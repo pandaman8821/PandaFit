@@ -478,10 +478,10 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Modelos a probar si el elegido falla: los ligeros tienen mas cuota gratis. */
     private fun modelosDeRespaldo(p: AiProvider): List<String> = when (p) {
-        AiProvider.GEMINI -> listOf("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash")
+        AiProvider.GEMINI -> listOf("gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite")
         AiProvider.OPENAI -> listOf("gpt-6.2-sol", "gpt-6-luna")
         AiProvider.DEEPSEEK -> listOf("deepseek-flash")
-        AiProvider.CLAUDE -> listOf("claude-sonnet-5-5", "claude-haiku-5-5")
+        AiProvider.CLAUDE -> listOf("claude-sonnet-5-6", "claude-haiku-5-5")
     }
 
     /** Crea el mensaje del asistente y va rellenandolo con los trozos del stream. */

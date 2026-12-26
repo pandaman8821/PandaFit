@@ -122,7 +122,7 @@ class AiProvidersTest {
             mensajes.none { it.jsonObject["role"]?.jsonPrimitive?.content == "system" }
         )
         assertNull(raiz["stream"])
-        assertEquals("800", raiz["max_tokens"]?.jsonPrimitive?.content)
+        assertEquals("8192", raiz["max_tokens"]?.jsonPrimitive?.content)
     }
 
     // ========================================================================

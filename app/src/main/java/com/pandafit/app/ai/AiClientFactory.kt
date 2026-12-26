@@ -102,9 +102,9 @@ class GeminiAiClient(
         if (!forceRefresh && resolvedModel.isNotEmpty()) return@withContext resolvedModel
 
         val disponibles = fetchModels()
-        val elegido = disponibles.firstOrNull { it.contains("flash") && !it.contains("image") }
-            ?: disponibles.firstOrNull { it.contains("pro") }
-            ?: disponibles.firstOrNull()
+        // 0.3.7: el primero de NUESTRA lista que tenga la cuenta (antes, el primer
+        // "flash" que devolviera Google, que podia ser uno viejo o de voz).
+        val elegido = ModelosChat.filtrar(AiProvider.GEMINI, disponibles).firstOrNull()
             ?: AiProvider.GEMINI.defaultModel
         resolvedModel = elegido
         Log.i(TAG, "Modelo Gemini activo: $elegido (de ${disponibles.size} disponibles)")
@@ -264,9 +264,9 @@ class GeminiAiClient(
                 if (ajustePensar && modelo.contains("2.5")) put("thinkingConfig", kotlinx.serialization.json.buildJsonObject {
                     // 0.1.3: modo rapido = poco razonamiento (responde mucho antes).
                     put("thinkingBudget", if (request.rapido) 256 else 1536)
-                }) else if (ajustePensar && request.rapido && modelo.startsWith("gemini-3")) {
-                    // Gemini 3.x usa "thinkingLevel" en vez de presupuesto.
-                    put("thinkingConfig", kotlinx.serialization.json.buildJsonObject { put("thinkingLevel", "low") })
+                }) else if (ajustePensar) AiJson.nivelPensarGemini(modelo, request.rapido)?.let { nivel ->
+                    // Gemini 3.x y 4 usan "thinkingLevel" en vez de presupuesto.
+                    put("thinkingConfig", kotlinx.serialization.json.buildJsonObject { put("thinkingLevel", nivel) })
                 }
             })
             put("safetySettings", kotlinx.serialization.json.buildJsonArray {

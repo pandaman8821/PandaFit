@@ -112,10 +112,10 @@ Panda Fit soporta **cuatro proveedores**; el usuario elige el suyo y aporta SU c
 
 | Proveedor | Clave en | Prefijo | Modelo por defecto |
 |---|---|---|---|
-| Google Gemini | https://aistudio.google.com/apikey | `AIza` | `gemini-2.5-flash` |
-| OpenAI (ChatGPT) | https://platform.openai.com/api-keys | `sk-` | `gpt-4o-mini` |
-| DeepSeek | https://platform.deepseek.com/api_keys | `sk-` | `deepseek-chat` |
-| Anthropic Claude | https://console.anthropic.com/settings/keys | `sk-ant-` | `claude-sonnet-4-5` |
+| Google Gemini | https://aistudio.google.com/apikey | `AIza` | `gemini-helium` |
+| OpenAI (ChatGPT) | https://platform.openai.com/api-keys | `sk-` | `gpt-6.2-sol` |
+| DeepSeek | https://platform.deepseek.com/api_keys | `sk-` | `deepseek-flash` |
+| Anthropic Claude | https://console.anthropic.com/settings/keys | `sk-ant-` | `claude-sonnet-5-6` |
 
 Cada proveedor guarda **su propia clave cifrada y su propio modelo**: cambiar de proveedor no
 comparte ni mezcla credenciales. En el panel de Ajustes del asistente se elige con un toque y se
@@ -140,7 +140,7 @@ ya no existe, se cambia solo). Si un proveedor falla, responde el motor local.
   Así la app **no se queda obsoleta** cuando Google retira un modelo.
 - Chat normal: `POST /models/{model}:generateContent`.
 - Chat con streaming: `POST /models/{model}:streamGenerateContent?alt=sse` (eventos SSE).
-- Modelo de respaldo si `ListModels` falla: `gemini-2.5-flash` (constante `FALLBACK_MODEL`).
+- Modelo de respaldo si `ListModels` falla: `gemini-helium` (`AiProvider.GEMINI.defaultModel`).
 - Puedes fijar un modelo concreto de dos formas: (a) desde Ajustes del asistente, (b) editando
   `prefs.geminiModel`.
 

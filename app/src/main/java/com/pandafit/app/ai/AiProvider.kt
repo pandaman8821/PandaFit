@@ -59,13 +59,12 @@ enum class AiProvider(
         displayName = "Google Gemini",
         labelRes = R.string.provider_gemini,
         keyHint = "AIza",
-        // 0.0.10: lista oficial de Google (nov. 2026). gemini-2.5-* esta retirado
-        // (2.5 Pro solo para quien ya lo usaba; 2.5 Flash se redirige el 1-dic-2026).
-        defaultModel = "gemini-3.8-flash",
+        // 0.3.7: lista oficial de Google (25-dic-2026). Con plan gratis: helium,
+        // hydrogen, 3.8-flash, 3.6-flash y 3.5-flash-lite. De pago: neon, carbon y 3.1-pro.
+        defaultModel = "gemini-helium",
         suggestedModels = listOf(
-            "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-4-carbon", "gemini-4-argon",
-            "gemini-4-neon", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview",
-            "gemini-3-flash-preview", "gemini-3.1-flash-lite"
+            "gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen",
+            "gemini-4-neon", "gemini-4-carbon", "gemini-3.6-flash", "gemini-3.1-pro-preview"
         ),
         consoleUrl = "https://aistudio.google.com/apikey"
     ),
@@ -74,10 +73,10 @@ enum class AiProvider(
         displayName = "OpenAI (ChatGPT)",
         labelRes = R.string.provider_openai,
         keyHint = "sk-",
-        // 0.0.10: lista oficial de OpenAI (nov. 2026). gpt-4o / 4.1 / o4-mini: obsoletos.
+        // 0.3.7: los cuatro que recomienda OpenAI (25-dic-2026).
         defaultModel = "gpt-6.2-sol",
         suggestedModels = listOf(
-            "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.5", "gpt-5.4-mini"
+            "gpt-6.2-sol", "gpt-6.3-astra", "gpt-6.1-terra", "gpt-6-luna"
         ),
         consoleUrl = "https://platform.openai.com/api-keys"
     ),
@@ -96,10 +95,10 @@ enum class AiProvider(
         displayName = "Anthropic Claude",
         labelRes = R.string.provider_claude,
         keyHint = "sk-ant-",
-        // 0.0.10: familia Claude actual (nov. 2026). claude-sonnet-4-5 se retira el 30-nov-2026.
-        defaultModel = "claude-sonnet-5-5",
+        // 0.3.7: familia Claude actual (25-dic-2026).
+        defaultModel = "claude-sonnet-5-6",
         suggestedModels = listOf(
-            "claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5", "claude-fable-5-2"
+            "claude-sonnet-5-6", "claude-opus-5-6", "claude-haiku-5-5", "claude-fable-5-2"
         ),
         consoleUrl = "https://console.anthropic.com/settings/keys"
     );
@@ -111,25 +110,42 @@ enum class AiProvider(
         /**
          * 0.0.10: modelos RETIRADOS -> su sustituto oficial. Si el usuario tenia
          * guardado uno que ya no existe, se cambia solo (y no da error).
+         * 0.3.7: revisado el 25-dic-2026. Incluye los que se apagan en enero de
+         * 2027 (gpt-4o / 4.1 el dia 14, claude-opus-4-5 el 22).
          */
         val RETIRADOS: Map<String, String> = mapOf(
             "deepseek-chat" to "deepseek-flash",
             "deepseek-reasoner" to "deepseek-flash",
             "deepseek-v4-flash" to "deepseek-flash",
+            "deepseek-v4-flash-vision-exp" to "deepseek-flash",
             "gemini-2.0-flash" to "gemini-3.6-flash",
             "gemini-2.0-flash-lite" to "gemini-3.1-flash-lite",
+            "gemini-2.5-flash" to "gemini-3.5-flash-lite",
+            "gemini-2.5-pro" to "gemini-3.8-flash",
             "gemini-3-pro-preview" to "gemini-3.1-pro-preview",
+            "gemini-3.1-flash-lite-preview" to "gemini-3.1-flash-lite",
             "gemini-3.5-flash" to "gemini-3.6-flash",
             "gemini-3.7-flash" to "gemini-3.8-flash",
-            "gemini-2.5-pro" to "gemini-3.8-flash",
-            "o4-mini" to "gpt-6.2-sol",
+            "gemini-4-argon" to "gemini-4-carbon",
+            "o1" to "gpt-6.2-sol",
+            "o3" to "gpt-6.2-sol",
             "o3-mini" to "gpt-6.2-sol",
-            "gpt-4o-mini" to "gpt-6.2-sol",
-            "gpt-4o" to "gpt-6.2-sol",
-            "gpt-4.1-mini" to "gpt-6.2-sol",
-            "claude-sonnet-4-5" to "claude-sonnet-5-5",
-            "claude-opus-4-1" to "claude-opus-5-5",
+            "o4-mini" to "gpt-6.1-terra",
+            "gpt-4o" to "gpt-6-luna",
+            "gpt-4o-mini" to "gpt-6-luna",
+            "gpt-4.1" to "gpt-6-luna",
+            "gpt-4.1-mini" to "gpt-6-luna",
+            "gpt-4.1-nano" to "gpt-6-luna",
+            "gpt-5" to "gpt-6.2-sol",
+            "gpt-5-mini" to "gpt-6.1-terra",
+            "gpt-5-nano" to "gpt-6-luna",
+            "claude-sonnet-4-5" to "claude-sonnet-5-6",
+            "claude-sonnet-4-5-20250929" to "claude-sonnet-5-6",
+            "claude-opus-4-1" to "claude-opus-5-6",
+            "claude-opus-4-5" to "claude-opus-5-6",
+            "claude-opus-4-5-20251101" to "claude-opus-5-6",
             "claude-haiku-4-5" to "claude-haiku-5-5",
+            "claude-haiku-4-5-20251001" to "claude-haiku-5-5",
             "claude-3-5-haiku-latest" to "claude-haiku-5-5"
         )
 
@@ -426,12 +442,31 @@ internal object AiJson {
             }.takeIf { it.isNotBlank() }
     }.getOrNull()
 
+    /** 0.3.7: Claude que admiten "effort" (4.6 en adelante). */
+    fun claudeConEsfuerzo(m: String): Boolean =
+        Regex("^claude-(fable-|mythos-|(opus|sonnet|haiku)-(5|4-[678]))").containsMatchIn(m.lowercase())
+
+    /**
+     * 0.3.7: cuanto razona Gemini 3.x / 4 / Helium (null = lo que traiga el modelo).
+     * Helium razona mucho por defecto ("high"): para charlar basta "medium".
+     */
+    fun nivelPensarGemini(modelo: String, rapido: Boolean): String? = when {
+        !Regex("^gemini-(3|4|helium)").containsMatchIn(modelo) -> null
+        rapido -> "low"
+        modelo.startsWith("gemini-helium") -> "medium"
+        else -> null
+    }
+
     /** Formato Anthropic Claude: system aparte + messages[{role, content}]. */
     fun claudePayload(request: AiRequest, model: String, stream: Boolean): String =
         buildJsonObject {
             put("model", model)
-            put("max_tokens", request.maxOutputTokens)
-            put("temperature", request.temperature)
+            // 0.3.7: los Claude actuales RECHAZAN "temperature" (error 400), y su
+            // razonamiento gasta del mismo limite: se les da mas margen.
+            put("max_tokens", maxOf(request.maxOutputTokens, 8192))
+            if (claudeConEsfuerzo(model)) put("output_config", buildJsonObject {
+                put("effort", if (request.rapido) "low" else "medium")
+            })
             if (request.systemInstruction.isNotBlank()) {
                 put("system", request.systemInstruction)
             }

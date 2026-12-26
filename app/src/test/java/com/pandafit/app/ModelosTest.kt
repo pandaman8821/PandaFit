@@ -22,10 +22,12 @@ class ModelosTest {
         val ids = listOf(
             "models/gemini-3.8-flash-tts", "models/text-embedding-004", "models/gemini-2.5-pro",
             "models/gemini-4-carbon", "models/gemini-3.8-flash", "models/imagen-3.0",
-            "models/gemini-3.5-flash-lite", "models/gemini-2.0-flash", "models/gemini-2.5-flash"
+            "models/gemini-3.5-flash-lite", "models/gemini-2.0-flash", "models/gemini-2.5-flash",
+            "models/gemini-helium", "models/gemini-nano-banana-3", "models/gemini-omni-1.2-flash",
+            "models/gemini-decision-2", "models/gemini-robotics-er-2-preview"
         )
         val r = ModelosChat.filtrar(AiProvider.GEMINI, ids)
-        assertEquals(listOf("gemini-3.8-flash", "gemini-4-carbon", "gemini-3.5-flash-lite", "gemini-2.5-flash"), r)
+        assertEquals(listOf("gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-carbon"), r)
         assertFalse(r.any { it.contains("tts") || it.contains("embedding") })
         assertFalse("gemini-2.5-pro" in r)        // retirado
     }
@@ -35,19 +37,48 @@ class ModelosTest {
         val r = ModelosChat.filtrar(
             AiProvider.OPENAI,
             listOf("gpt-6.2-sol", "gpt-4o-mini-tts", "whisper-1", "gpt-image-2.6-flare", "gpt-realtime-2.1",
-                "gpt-6.2-astra", "gpt-6-cyber", "gpt-4o-mini", "o4-mini")
+                "gpt-6.3-astra", "gpt-6-cyber", "gpt-4o-mini", "o4-mini")
         )
-        assertEquals(listOf("gpt-6.2-sol", "gpt-6.2-astra"), r)
+        assertEquals(listOf("gpt-6.2-sol", "gpt-6.3-astra"), r)
     }
 
     @Test
     fun `los modelos retirados se cambian solos`() {
         assertEquals("deepseek-flash", AiProvider.actualizarModelo("deepseek-chat"))
-        assertEquals("claude-sonnet-5-5", AiProvider.actualizarModelo("claude-sonnet-4-5"))
+        assertEquals("claude-sonnet-5-6", AiProvider.actualizarModelo("claude-sonnet-4-5"))
         assertEquals("gemini-3.8-flash", AiProvider.actualizarModelo("gemini-2.5-pro"))
-        assertEquals("gemini-2.5-flash", AiProvider.actualizarModelo("gemini-2.5-flash"))   // aun funciona
-        assertEquals("gemini-3.8-flash", AiProvider.GEMINI.defaultModel)
+        assertEquals("gemini-3.5-flash-lite", AiProvider.actualizarModelo("gemini-2.5-flash"))
+        assertEquals("claude-sonnet-5-5", AiProvider.actualizarModelo("claude-sonnet-5-5"))   // sigue activo
+        assertEquals("gemini-helium", AiProvider.GEMINI.defaultModel)
         assertEquals("deepseek-flash", AiProvider.DEEPSEEK.defaultModel)
+    }
+
+    @Test
+    fun `ningun sugerido ni sustituto esta retirado`() {
+        AiProvider.entries.forEach { p ->
+            assertTrue(p.defaultModel in p.suggestedModels)
+            p.suggestedModels.forEach { assertFalse(it, it in AiProvider.RETIRADOS) }
+        }
+        AiProvider.RETIRADOS.values.forEach { assertFalse(it, it in AiProvider.RETIRADOS) }
+    }
+
+    @Test
+    fun `claude sin temperature y con esfuerzo`() {
+        val req = AiRequest("sys", listOf(GeminiTurn(true, "hola")), temperature = 0.2f, maxOutputTokens = 1200, rapido = true)
+        val nuevo = AiJson.claudePayload(req, "claude-sonnet-5-6", stream = true)
+        assertFalse(nuevo.contains("temperature"))
+        assertTrue(nuevo.contains("\"effort\":\"low\"") && nuevo.contains("\"max_tokens\":8192"))
+        assertTrue(AiJson.claudePayload(req.copy(rapido = false), "claude-haiku-5-5", true).contains("\"effort\":\"medium\""))
+        assertFalse(AiJson.claudePayload(req, "claude-sonnet-4-5-20250929", true).contains("effort"))
+    }
+
+    @Test
+    fun `cuanto piensa gemini`() {
+        assertEquals("low", AiJson.nivelPensarGemini("gemini-helium", true))
+        assertEquals("medium", AiJson.nivelPensarGemini("gemini-helium", false))
+        assertEquals("low", AiJson.nivelPensarGemini("gemini-4-neon", true))
+        assertEquals(null, AiJson.nivelPensarGemini("gemini-3.8-flash", false))
+        assertEquals(null, AiJson.nivelPensarGemini("gemini-2.5-flash-lite", true))
     }
 
     @Test
@@ -82,7 +113,7 @@ class ModelosTest {
     @Test
     fun `descripciones para elegir`() {
         assertEquals("Rápido y económico", ModelosChat.descripcion("gemini-3.5-flash-lite", "es"))
-        assertEquals("Rápido y listo (recomendado)", ModelosChat.descripcion("gemini-3.8-flash", "es"))
+        assertEquals("Rápido y listo (recomendado)", ModelosChat.descripcion("gemini-helium", "es"))
         assertEquals("Equilibrado, el de diario (recomendado)", ModelosChat.descripcion("gpt-6.2-sol", "es"))
     }
 

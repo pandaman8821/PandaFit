@@ -23,6 +23,26 @@ object Novedades {
     private const val K_VISTA = "ultima_version_vista"
 
     val LISTA: List<Novedad> = listOf(
+        Novedad(67, "0.3.7") {
+            listOf(
+                Idioma.tr(
+                    "Modelos de IA al día: Gemini Helium, GPT-6.3 Astra, Claude Sonnet 5.6 y Opus 5.6. Los retirados se cambian solos.",
+                    "AI models up to date: Gemini Helium, GPT-6.3 Astra, Claude Sonnet 5.6 and Opus 5.6. Retired ones are replaced automatically.",
+                    "Modelos de IA em dia: Gemini Helium, GPT-6.3 Astra, Claude Sonnet 5.6 e Opus 5.6. Os descontinuados são trocados sozinhos.",
+                    "Modèles d'IA à jour : Gemini Helium, GPT-6.3 Astra, Claude Sonnet 5.6 et Opus 5.6. Les modèles retirés sont remplacés automatiquement.",
+                    "Modelli IA aggiornati: Gemini Helium, GPT-6.3 Astra, Claude Sonnet 5.6 e Opus 5.6. Quelli ritirati si cambiano da soli.",
+                    "KI-Modelle auf dem neuesten Stand: Gemini Helium, GPT-6.3 Astra, Claude Sonnet 5.6 und Opus 5.6. Eingestellte werden automatisch ersetzt."
+                ) to true,
+                Idioma.tr(
+                    "Arreglado: los Claude actuales rechazaban las peticiones de la app.",
+                    "Fixed: current Claude models were rejecting the app's requests.",
+                    "Corrigido: os Claude atuais recusavam os pedidos do app.",
+                    "Corrigé : les Claude actuels refusaient les requêtes de l'app.",
+                    "Corretto: i Claude attuali rifiutavano le richieste dell'app.",
+                    "Behoben: Aktuelle Claude-Modelle lehnten die Anfragen der App ab."
+                ) to false
+            )
+        },
         Novedad(66, "0.3.6") {
             listOf(
                 Idioma.tr(

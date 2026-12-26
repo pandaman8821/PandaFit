@@ -1,0 +1,2 @@
+* Modelos de IA al día: Gemini Helium, GPT-6.3 Astra, Claude Sonnet 5.6 y Opus 5.6. Los retirados se cambian solos.
+* Arreglado: los Claude actuales rechazaban las peticiones de la app.

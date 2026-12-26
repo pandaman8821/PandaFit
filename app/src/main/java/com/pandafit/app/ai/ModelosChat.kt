@@ -12,7 +12,9 @@ object ModelosChat {
         "tts", "audio", "image", "imagen", "embedding", "embed", "vision-preview", "transcribe",
         "whisper", "dall-e", "realtime", "moderation", "search", "aqa", "veo", "live",
         "native-audio", "learnlm", "computer-use", "babbage", "davinci", "codex", "instruct",
-        "cyber", "rosalind", "translate", "-vision-exp"
+        "cyber", "rosalind", "translate", "-vision-exp",
+        // 0.3.7: modelos nuevos de Google que no son de chat.
+        "nano-banana", "omni", "decision", "robotics", "deep-research"
     )
 
     fun filtrar(proveedor: AiProvider, ids: List<String>): List<String> {
@@ -48,7 +50,12 @@ object ModelosChat {
         AiProvider.RETIRADOS[id]?.let { return t("Retirado: usa $it", "Retired: use $it", "Descontinuado: use $it", "Retiré : utilise $it", "Ritirato: usa $it", "Eingestellt: nutze $it") }
         return when {
             // 0.0.10: nombres oficiales actuales.
-            m == "gemini-3.8-flash" -> rapidoListo
+            m == "gemini-helium" -> rapidoListo
+            m == "gemini-3.8-flash" -> t("Rápido, generación anterior", "Fast, previous generation", "Rápido, geração anterior",
+                "Rapide, génération précédente", "Veloce, generazione precedente", "Schnell, vorherige Generation")
+            m == "gemini-4-neon" || m == "gemini-4-carbon" || m == "gemini-3.1-pro-preview" -> t(
+                "Más inteligente; solo con plan de pago", "Smarter; paid plan only", "Mais inteligente; só com plano pago",
+                "Plus intelligent ; forfait payant uniquement", "Più intelligente; solo piano a pagamento", "Klüger; nur mit Bezahlplan")
             m.startsWith("gemini-4") -> t("Nueva generación Gemini 4", "New generation Gemini 4", "Nova geração Gemini 4",
                 "Nouvelle génération Gemini 4", "Nuova generazione Gemini 4", "Neue Generation Gemini 4")
             m.contains("astra") -> t("El más capaz de OpenAI, más lento", "OpenAI's most capable, slower", "O mais capaz da OpenAI, mais lento",
