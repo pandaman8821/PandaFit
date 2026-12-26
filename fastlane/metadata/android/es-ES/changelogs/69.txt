@@ -1,0 +1,1 @@
+* Chat más rápido: en modo Rápido el asistente empieza a contestar sin pararse a pensar antes. Para un análisis más a fondo, elige Detallado en los ajustes del chat.

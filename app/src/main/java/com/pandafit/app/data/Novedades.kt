@@ -23,6 +23,18 @@ object Novedades {
     private const val K_VISTA = "ultima_version_vista"
 
     val LISTA: List<Novedad> = listOf(
+        Novedad(69, "0.3.9") {
+            listOf(
+                Idioma.tr(
+                    "Chat más rápido: en modo Rápido el asistente empieza a contestar sin pararse a pensar antes. Si quieres un análisis más a fondo, elige Detallado en los ajustes del chat.",
+                    "Faster chat: in Fast mode the assistant starts answering without stopping to think first. For a deeper analysis, choose Detailed in the chat settings.",
+                    "Chat mais rápido: no modo Rápido o assistente começa a responder sem parar para pensar antes. Para uma análise mais profunda, escolha Detalhado nos ajustes do chat.",
+                    "Chat plus rapide : en mode Rapide, l'assistant répond sans s'arrêter pour réfléchir. Pour une analyse plus poussée, choisis Détaillé dans les réglages du chat.",
+                    "Chat più veloce: in modalità Veloce l'assistente inizia a rispondere senza fermarsi a pensare. Per un'analisi più approfondita, scegli Dettagliato nelle impostazioni della chat.",
+                    "Schnellerer Chat: Im Modus Schnell antwortet der Assistent, ohne vorher lange nachzudenken. Für eine gründlichere Analyse wähle Ausführlich in den Chat-Einstellungen."
+                ) to false
+            )
+        },
         Novedad(68, "0.3.8") {
             listOf(
                 Idioma.tr(

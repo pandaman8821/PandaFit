@@ -19,6 +19,7 @@ import com.pandafit.app.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
@@ -52,7 +53,9 @@ enum class AiProvider(
     /** Modelos sugeridos en el selector. */
     val suggestedModels: List<String>,
     /** Donde se consigue la clave. */
-    val consoleUrl: String
+    val consoleUrl: String,
+    /** 0.3.9: servidor de su API (para abrir la conexion por adelantado). */
+    val servidor: String
 ) {
     GEMINI(
         id = "gemini",
@@ -66,7 +69,8 @@ enum class AiProvider(
             "gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen",
             "gemini-4-neon", "gemini-4-carbon", "gemini-3.6-flash", "gemini-3.1-pro-preview"
         ),
-        consoleUrl = "https://aistudio.google.com/apikey"
+        consoleUrl = "https://aistudio.google.com/apikey",
+        servidor = "https://generativelanguage.googleapis.com/"
     ),
     OPENAI(
         id = "openai",
@@ -78,7 +82,8 @@ enum class AiProvider(
         suggestedModels = listOf(
             "gpt-6.2-sol", "gpt-6.3-astra", "gpt-6.1-terra", "gpt-6-luna"
         ),
-        consoleUrl = "https://platform.openai.com/api-keys"
+        consoleUrl = "https://platform.openai.com/api-keys",
+        servidor = "https://api.openai.com/"
     ),
     DEEPSEEK(
         id = "deepseek",
@@ -88,7 +93,8 @@ enum class AiProvider(
         // 0.0.10: deepseek-chat / deepseek-reasoner se retiraron (24-jul-2026).
         defaultModel = "deepseek-flash",
         suggestedModels = listOf("deepseek-flash", "deepseek-v4-pro"),
-        consoleUrl = "https://platform.deepseek.com/api_keys"
+        consoleUrl = "https://platform.deepseek.com/api_keys",
+        servidor = "https://api.deepseek.com/"
     ),
     CLAUDE(
         id = "claude",
@@ -100,7 +106,8 @@ enum class AiProvider(
         suggestedModels = listOf(
             "claude-sonnet-5-6", "claude-opus-5-6", "claude-haiku-5-5", "claude-fable-5-2"
         ),
-        consoleUrl = "https://console.anthropic.com/settings/keys"
+        consoleUrl = "https://console.anthropic.com/settings/keys",
+        servidor = "https://api.anthropic.com/"
     );
 
     companion object {
@@ -163,6 +170,11 @@ data class AiRequest(
     val model: String? = null,
     /** 0.1.3: modo rapido: pedir al modelo que razone poco (responde antes). */
     val rapido: Boolean = false,
+    /**
+     * 0.3.9: charla: contestar YA, sin razonar antes (o lo minimo que admita el
+     * modelo). Las comidas y los menus usan solo [rapido]: ahi pensar un poco ayuda.
+     */
+    val inmediata: Boolean = false,
     /** 0.2.5: foto adjunta al ULTIMO mensaje del usuario (comidas). En DeepSeek solo la admite deepseek-flash. */
     val imagen: ImagenIA? = null
 )
@@ -203,6 +215,25 @@ internal object AiHttp {
 
     val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
+    /**
+     * 0.3.9: abre la conexion segura ANTES de enviar (mientras el usuario escribe),
+     * para que el mensaje salga sin esperar el saludo TLS. No lleva clave ni datos.
+     */
+    fun calentar(url: String) {
+        runCatching {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "HEAD"
+                connectTimeout = 5_000
+                readTimeout = 5_000
+            }
+            val code = conn.responseCode
+            (if (code < 400) conn.inputStream else conn.errorStream)?.close()
+        }
+    }
+
+    // 0.3.9: tras leer una respuesta entera NO se llama a disconnect(): asi Android
+    // reutiliza la conexion en el siguiente mensaje. Solo se corta si algo fallo.
+
     /** POST JSON con cabeceras; devuelve el cuerpo o lanza [AiError]. */
     fun postJson(
         url: String,
@@ -235,9 +266,8 @@ internal object AiHttp {
         } catch (e: AiError) {
             throw e
         } catch (t: Throwable) {
-            throw AiError.Network(t.message ?: "desconocido")
-        } finally {
             conn.disconnect()
+            throw AiError.Network(t.message ?: "desconocido")
         }
     }
 
@@ -267,9 +297,8 @@ internal object AiHttp {
         } catch (e: AiError) {
             throw e
         } catch (t: Throwable) {
-            throw AiError.Network(t.message ?: "desconocido")
-        } finally {
             conn.disconnect()
+            throw AiError.Network(t.message ?: "desconocido")
         }
     }
 
@@ -293,6 +322,8 @@ internal object AiHttp {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     setRequestProperty("Accept", "text/event-stream")
+                    // 0.3.9: sin gzip, que puede retener los trozos hasta llenar un bloque.
+                    setRequestProperty("Accept-Encoding", "identity")
                     headers.forEach { (k, v) -> setRequestProperty(k, v) }
                 }
                 abierta = conexion
@@ -316,19 +347,18 @@ internal object AiHttp {
                         if (actual.startsWith("data:")) {
                             datos.append(actual.removePrefix("data:").trim())
                         } else if (actual.isBlank() && datos.isNotEmpty()) {
-                            extract(datos.toString())?.let { trySend(it) }
+                            extract(datos.toString())?.let { trySendBlocking(it) }
                             datos.clear()
                         }
                     }
-                    if (datos.isNotEmpty()) extract(datos.toString())?.let { trySend(it) }
+                    if (datos.isNotEmpty()) extract(datos.toString())?.let { trySendBlocking(it) }
                 }
                 close()
             } catch (e: AiError) {
                 close(e)
             } catch (t: Throwable) {
-                close(AiError.Network(t.message ?: "desconocido"))
-            } finally {
                 runCatching { abierta?.disconnect() }
+                close(AiError.Network(t.message ?: "desconocido"))
             }
         }
         awaitClose { trabajo.cancel() }
@@ -391,7 +421,10 @@ internal object AiJson {
                 put("frequency_penalty", 0.5)
                 put("presence_penalty", 0.3)
                 // 0.1.3: modo rapido = razonar poco (niveles oficiales: low / high / max).
-                if (request.rapido) put("reasoning_effort", "low")
+                // 0.3.9: en la charla rapida no razona: DeepSeek piensa por defecto aunque
+                // se le pida "low", y hasta que no termina no escribe la primera palabra.
+                if (request.inmediata) put("thinking", buildJsonObject { put("type", "disabled") })
+                else if (request.rapido) put("reasoning_effort", "low")
             } else {
                 // 0.0.10: OpenAI actual usa max_completion_tokens; sus modelos que
                 // razonan (gpt-5/6, serie o) rechazan una temperatura distinta de 1.
@@ -427,6 +460,9 @@ internal object AiJson {
                 }
             }
             put("max_output_tokens", maxOf(request.maxOutputTokens, 8192))
+            if (request.rapido && modeloQueRazona(model.lowercase())) {
+                put("reasoning", buildJsonObject { put("effort", "low") })
+            }
         }.toString()
 
     /** Texto de una respuesta de la API Responses (output_text o output[].content[]). */
@@ -450,8 +486,10 @@ internal object AiJson {
      * 0.3.7: cuanto razona Gemini 3.x / 4 / Helium (null = lo que traiga el modelo).
      * Helium razona mucho por defecto ("high"): para charlar basta "medium".
      */
-    fun nivelPensarGemini(modelo: String, rapido: Boolean): String? = when {
+    fun nivelPensarGemini(modelo: String, rapido: Boolean, inmediata: Boolean = false): String? = when {
         !Regex("^gemini-(3|4|helium)").containsMatchIn(modelo) -> null
+        // 0.3.9: "minimal" (casi sin pensar) solo en los que lo admiten.
+        inmediata && Regex("^gemini-(helium|3\\.6-flash|3\\.5-flash-lite|3\\.1-flash-lite)").containsMatchIn(modelo) -> "minimal"
         rapido -> "low"
         modelo.startsWith("gemini-helium") -> "medium"
         else -> null
@@ -468,7 +506,17 @@ internal object AiJson {
                 put("effort", if (request.rapido) "low" else "medium")
             })
             if (request.systemInstruction.isNotBlank()) {
-                put("system", request.systemInstruction)
+                if (request.inmediata) {
+                    // 0.3.9: las instrucciones no cambian entre mensajes: Claude las guarda
+                    // 5 minutos y no las relee en cada uno.
+                    putJsonArray("system") {
+                        add(buildJsonObject {
+                            put("type", "text")
+                            put("text", request.systemInstruction)
+                            put("cache_control", buildJsonObject { put("type", "ephemeral") })
+                        })
+                    }
+                } else put("system", request.systemInstruction)
             }
             putJsonArray("messages") {
                 request.turns.forEach { turn ->

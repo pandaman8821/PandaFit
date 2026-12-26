@@ -19,6 +19,7 @@ import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.jsonObject
@@ -177,6 +178,7 @@ class GeminiAiClient(
                         setRequestProperty("Content-Type", "application/json; charset=utf-8")
                         setRequestProperty("x-goog-api-key", clave)
                         setRequestProperty("Accept", "text/event-stream")
+                        setRequestProperty("Accept-Encoding", "identity")
                     }
                     conn = c
                     c.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
@@ -203,19 +205,19 @@ class GeminiAiClient(
                         if (actual.startsWith("data:")) {
                             eventos.append(actual.removePrefix("data:").trim())
                         } else if (actual.isBlank() && eventos.isNotEmpty()) {
-                            extractGeminiText(eventos.toString())?.let { trySend(it) }
+                            extractGeminiText(eventos.toString())?.let { trySendBlocking(it) }
                             eventos.clear()
                         }
                     }
-                    if (eventos.isNotEmpty()) extractGeminiText(eventos.toString())?.let { trySend(it) }
+                    if (eventos.isNotEmpty()) extractGeminiText(eventos.toString())?.let { trySendBlocking(it) }
                 }
                 close()
             } catch (e: AiError) {
                 close(e)
             } catch (t: Throwable) {
-                close(AiError.Network(t.message ?: "desconocido"))
-            } finally {
+                // 0.3.9: si todo fue bien, la conexion queda abierta para el siguiente mensaje.
                 runCatching { conn?.disconnect() }
+                close(AiError.Network(t.message ?: "desconocido"))
             }
         }
         awaitClose { job.cancel() }
@@ -264,7 +266,7 @@ class GeminiAiClient(
                 if (ajustePensar && modelo.contains("2.5")) put("thinkingConfig", kotlinx.serialization.json.buildJsonObject {
                     // 0.1.3: modo rapido = poco razonamiento (responde mucho antes).
                     put("thinkingBudget", if (request.rapido) 256 else 1536)
-                }) else if (ajustePensar) AiJson.nivelPensarGemini(modelo, request.rapido)?.let { nivel ->
+                }) else if (ajustePensar) AiJson.nivelPensarGemini(modelo, request.rapido, request.inmediata)?.let { nivel ->
                     // Gemini 3.x y 4 usan "thinkingLevel" en vez de presupuesto.
                     put("thinkingConfig", kotlinx.serialization.json.buildJsonObject { put("thinkingLevel", nivel) })
                 }

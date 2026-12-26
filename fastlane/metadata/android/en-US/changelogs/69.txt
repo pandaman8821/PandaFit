@@ -1,0 +1,1 @@
+* Faster chat: in Fast mode the assistant starts answering without stopping to think first. For a deeper analysis, choose Detailed in the chat settings.

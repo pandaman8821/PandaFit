@@ -68,7 +68,13 @@ data class AiUiState(
     val modelsFromAccount: Boolean = false,
     /** 0.1.3: modo rapido de la IA. */
     val fastMode: Boolean = true
-)
+) {
+    /** 0.3.9: ya hay un mensaje de Panda escribiendose (con sus propios puntos animados). */
+    val escribiendo: Boolean get() = messages.lastOrNull()?.isStreaming == true
+
+    /** 0.3.9: el globo "pensando" solo sale mientras aun no hay mensaje en marcha. */
+    val mostrarPensando: Boolean get() = isThinking && !escribiendo
+}
 
 class AIViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -134,6 +140,7 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
     fun selectProvider(provider: AiProvider) {
         if (provider == _state.value.provider) return
         prefs.aiProvider = provider
+        ultimaPreparacion = 0L
         // Se relee la clave y el modelo DE ESE proveedor: cada uno tiene la suya.
         _state.value = _state.value.copy(
             provider = provider,
@@ -339,6 +346,18 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
     // ========================================================================
     fun onInputChange(value: String) {
         _state.value = _state.value.copy(input = value)
+        if (value.isNotBlank()) prepararConexion()
+    }
+
+    private var ultimaPreparacion = 0L
+
+    /** 0.3.9: al empezar a escribir se abre la conexion con la IA (como mucho una vez por minuto). */
+    private fun prepararConexion() {
+        val ahora = System.currentTimeMillis()
+        if (!_state.value.hasApiKey || _state.value.isThinking || ahora - ultimaPreparacion < 60_000) return
+        ultimaPreparacion = ahora
+        val servidor = _state.value.provider.servidor
+        viewModelScope.launch(Dispatchers.IO) { AiHttp.calentar(servidor) }
     }
 
     /** Envia el mensaje escrito por el usuario. */
@@ -506,6 +525,9 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
 
         val builder = StringBuilder()
         var lastEmit = 0L
+        // 0.3.9: cronometro para el registro (solo tiempos; nunca el texto ni la clave).
+        val inicio = android.os.SystemClock.elapsedRealtime()
+        var primerTexto = -1L
         try {
             cliente.chatStream(
                 AiRequest(
@@ -517,7 +539,9 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
                     temperature = if (maxTokens > 5000) 0.6f else 0.95f,
                     model = modelo,
                     // 0.1.3: modo rapido (salvo los planes, que necesitan pensar bien).
-                    rapido = prefs.aiFastMode && maxTokens <= 5000
+                    rapido = prefs.aiFastMode && maxTokens <= 5000,
+                    // 0.3.9: en la charla rapida contesta sin razonar antes.
+                    inmediata = prefs.aiFastMode && maxTokens <= 5000
                 )
             )
                 .catch { throwable ->
@@ -526,6 +550,7 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
                     if (builder.isEmpty()) throw throwable
                 }
                 .collect { chunk ->
+                    if (primerTexto < 0) primerTexto = android.os.SystemClock.elapsedRealtime() - inicio
                     builder.append(chunk)
                     // Refresco de UI cada ~90 ms: suaviza la animacion y ahorra CPU.
                     val now = System.currentTimeMillis()
@@ -535,6 +560,10 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
         } finally {
+            Log.i(
+                TAG, "Tiempos ${modelo ?: _state.value.modelName} rapido=${prefs.aiFastMode}: primer texto $primerTexto ms, " +
+                    "total ${android.os.SystemClock.elapsedRealtime() - inicio} ms, ${builder.length} letras"
+            )
             if (builder.isNotEmpty()) {
                 updateMessage(messageId, ConEnes.corregir(builder.toString().trim()), streaming = false)
             } else {
@@ -563,7 +592,10 @@ class AIViewModel(application: Application) : AndroidViewModel(application) {
         val finalText = ConEnes.corregir(limpio.trim())
         if (finalText.isEmpty()) throw AiError.Empty()
         speak(finalText)
-        repository.syncChatSummary(_state.value.messages.size, "chat")
+        // 0.3.9: en segundo plano. Antes se ESPERABA a la nube (hasta 12 s) con el chat
+        // bloqueado en "Pensando", aunque la respuesta ya estuviera escrita.
+        val total = _state.value.messages.size
+        viewModelScope.launch { runCatching { repository.syncChatSummary(total, "chat") } }
     }
 
     /** Respuesta local (sin IA): siempre disponible y privada. */

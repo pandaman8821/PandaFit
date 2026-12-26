@@ -189,6 +189,8 @@ fun AIAssistantScreen(
                     )
                     Text(
                         text = when {
+                            state.isThinking && state.messages.lastOrNull()?.let { it.isStreaming && it.text.isNotEmpty() } == true ->
+                                stringResource(R.string.ai_typing)
                             state.isThinking -> stringResource(R.string.ai_thinking)
                             state.usedLocalEngine -> stringResource(R.string.ai_local_engine)
                             state.hasApiKey -> "IA · ${state.modelName}"
@@ -322,7 +324,7 @@ fun AIAssistantScreen(
                         }
                     }
                 }
-                if (state.isThinking) {
+                if (state.mostrarPensando) {
                     item { ThinkingBubble() }
                 }
                 // Conversacion recien empezada (solo el saludo): propuestas grandes.
