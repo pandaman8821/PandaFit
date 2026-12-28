@@ -174,27 +174,30 @@ fun ClimaCard() {
 
 @Composable
 private fun SinPermiso(onActivar: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconoClima(Cielo.POCO_NUBOSO, true, Modifier.size(56.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.wx_city_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface)
-            Text(stringResource(R.string.wx_enable_location),
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // 0.4.1: en columna; la tarjeta es una caja y el boton tapaba el texto.
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconoClima(Cielo.POCO_NUBOSO, true, Modifier.size(56.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.wx_city_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.wx_enable_location),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            stringResource(R.string.wx_see),
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable(onClick = onActivar)
+                .padding(horizontal = 18.dp, vertical = 10.dp)
+        )
     }
-    Spacer(Modifier.height(10.dp))
-    Text(
-        stringResource(R.string.wx_see),
-        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onPrimary,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.primary)
-            .clickable(onClick = onActivar)
-            .padding(horizontal = 18.dp, vertical = 10.dp)
-    )
 }
 
 @Composable

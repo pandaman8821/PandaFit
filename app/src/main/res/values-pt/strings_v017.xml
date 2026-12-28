@@ -47,7 +47,7 @@
     <string name="report_failed">Não foi possível criar o relatório: %1$s</string>
 
     <string name="wl_hello">Olá! Eu sou o Panda Fit 🐼</string>
-    <string name="wl_intro">Ajudo você a se mexer mais, dormir melhor e entender o que sua pulseira mede. Seus dados ficam no seu telefone.</string>
+    <string name="wl_intro">Ajudo você a se mexer mais, dormir melhor e entender o que sua pulseira mede. Seus dados ficam guardados no seu telefone.</string>
     <string name="wl_about_title">Sobre você</string>
     <string name="wl_about_sub">Assim calculo melhor suas calorias, sua distância e suas zonas de frequência.</string>
     <string name="wl_sex">Sexo</string>
@@ -235,7 +235,7 @@
     <string name="ai_memory_count">Lembro %1$d coisas sobre você (só neste telefone).</string>
     <string name="ai_memory_forget">Esquecer tudo</string>
 
-    <string name="ai_welcome">**Olá, sou seu Assistente IA Fitness do Panda Fit** 🐼\n\nPosso usar seus dados de hoje (agregados e anônimos) para:\n- Gerar um **plano de treino** sob medida.\n- Dar **motivação** e lembretes diários.\n- Resumir seu **progresso** e avisar sobre riscos.\n- Propor um **plano de relaxamento** se você dorme pouco.</string>
+    <string name="ai_welcome">**Olá, sou seu Assistente IA Fitness do Panda Fit** 🐼\n\nPosso usar seus dados de hoje para:\n- Gerar um **plano de treino** sob medida.\n- Dar **motivação** e lembretes diários.\n- Resumir seu **progresso** e avisar sobre riscos.\n- Propor um **plano de relaxamento** se você dorme pouco.</string>
     <string name="ai_welcome_key">Provedor ativo: **%1$s** (chave guardada criptografada). Pergunte o que quiser.</string>
     <string name="ai_welcome_nokey">Em **Ajustes** você pode escolher entre Gemini, OpenAI, DeepSeek ou Claude e colar sua chave criptografada. Enquanto isso, respondo com o motor local.</string>
     <string name="ai_msg_add_key">Adicione sua chave de %1$s nos ajustes do chat para usar a IA.</string>

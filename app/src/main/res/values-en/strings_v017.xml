@@ -47,7 +47,7 @@
     <string name="report_failed">Could not create the report: %1$s</string>
 
     <string name="wl_hello">Hi! I\'m Panda Fit 🐼</string>
-    <string name="wl_intro">I help you move more, sleep better and understand what your band measures. Your data stays on your phone.</string>
+    <string name="wl_intro">I help you move more, sleep better and understand what your band measures. Your data is stored on your phone.</string>
     <string name="wl_about_title">About you</string>
     <string name="wl_about_sub">This helps me calculate your calories, distance and heart-rate zones.</string>
     <string name="wl_sex">Sex</string>
@@ -235,7 +235,7 @@
     <string name="ai_memory_count">I remember %1$d things about you (only on this phone).</string>
     <string name="ai_memory_forget">Forget everything</string>
 
-    <string name="ai_welcome">**Hi, I\'m your Panda Fit AI Fitness Assistant** 🐼\n\nI can use your data from today (aggregated and anonymous) to:\n- Build a **workout plan** for you.\n- Give you **motivation** and daily reminders.\n- Summarize your **progress** and warn you about risks.\n- Suggest a **relaxation plan** if you sleep too little.</string>
+    <string name="ai_welcome">**Hi, I\'m your Panda Fit AI Fitness Assistant** 🐼\n\nI can use your data from today to:\n- Build a **workout plan** for you.\n- Give you **motivation** and daily reminders.\n- Summarize your **progress** and warn you about risks.\n- Suggest a **relaxation plan** if you sleep too little.</string>
     <string name="ai_welcome_key">Active provider: **%1$s** (key stored encrypted). Ask me anything.</string>
     <string name="ai_welcome_nokey">In **Settings** you can choose Gemini, OpenAI, DeepSeek or Claude and paste your encrypted key. Meanwhile I answer with the local engine.</string>
     <string name="ai_msg_add_key">Add your %1$s key in the chat settings to use the AI.</string>

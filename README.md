@@ -26,12 +26,12 @@ Las versiones (APK) están en **[Releases](../../releases)**.
 Desde la 0.3.10 los APK van en modo final y con firma propia, así que se instalan como una app nueva al lado de la anterior. Para pasar tus datos: haz una copia de seguridad en la app vieja, restáurala en la nueva, vuelve a poner tus claves de IA y borra la vieja solo cuando compruebes que está todo.
 
 ## Privacidad
-Tus datos se guardan en el teléfono. A la IA solo se envían datos agregados y anónimos, y las claves de IA se guardan cifradas en el dispositivo.
+Tus datos se guardan en el teléfono y las claves de IA, cifradas. Si usas el asistente con tu clave, el proveedor que elijas recibe lo que escribes y los datos de salud que necesita. El detalle está en la [política de privacidad](PRIVACIDAD.md).
 
 ## Dos versiones
 | Versión | Qué lleva |
 |---|---|
-| `completa` | La de siempre: nube opcional con Firebase y ubicación de Google Play Services. |
+| `completa` | La de siempre: incluye las librerías de Firebase, sin nube configurada, y ubicación de Google Play Services. |
 | `fdroid` | 100 % software libre para F-Droid: sin Firebase ni Google Play Services, sin nube y con la ubicación propia de Android. |
 
 Solo cambia `app/src/<versión>/java/com/pandafit/app/servicios/ServiciosSabor.kt`; el resto del código es común.

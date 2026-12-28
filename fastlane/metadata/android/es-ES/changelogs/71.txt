@@ -1,0 +1,5 @@
+* Privacidad más clara: la app dice exactamente qué datos recibe la IA cuando usas el asistente con tu clave, incluidos edad, peso, presión, oxígeno y comidas.
+* Política de privacidad y contacto, al final del Perfil.
+* Versión completa: quitados los permisos de publicidad que traía una librería. La app no tiene anuncios.
+* Quitado el interruptor de la nube, que no estaba en uso.
+* Corregido el botón del clima, que tapaba el texto sin permiso de ubicación.

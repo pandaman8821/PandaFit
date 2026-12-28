@@ -16,7 +16,7 @@
     <string name="home_status_band_ok">Bracelet OK</string>
     <string name="home_status_real_data">Données réelles</string>
     <string name="home_sample_data">Chiffres d\'exemple : connecte ton bracelet ou Health Connect pour voir les tiens.</string>
-    <string name="home_cloud_ready">Cloud prêt</string>
+    <string name="home_cloud_ready">En ligne</string>
     <string name="home_no_network">Pas de réseau</string>
     <string name="home_steps_today">PAS AUJOURD\'HUI</string>
     <string name="home_goal_label">Objectif %1$d</string>
@@ -81,7 +81,7 @@
     <string name="water_remove">Retirer un verre</string>
     <string name="water_done">Objectif d\'eau atteint</string>
     <string name="profile_weight_title">Poids</string>
-    <string name="profile_weight_note">Sert uniquement à estimer les kcal de tes entraînements. Reste sur le téléphone.</string>
+    <string name="profile_weight_note">Sert à estimer les kcal de tes entraînements. Si tu utilises l\'assistant avec ta clé, l\'IA le reçoit aussi.</string>
     <string name="notif_channel_activity">Alertes d\'activité</string>
     <string name="notif_goal_title">Objectif atteint ! 🎉</string>
     <string name="notif_goal_text">%1$s pas aujourd\'hui. Bravo !</string>
@@ -113,7 +113,7 @@
     <string name="training_route">Parcours</string>
     <string name="training_route_hint">Ton parcours se dessine pendant que tu bouges avec le GPS activé.</string>
     <string name="training_kcal_note">Kcal estimées selon l\'activité, le temps et ton poids (Profil).</string>
-    <string name="profile_age_note">Sert uniquement à calculer tes zones cardiaques (220 - âge). Reste sur le téléphone.</string>
+    <string name="profile_age_note">Sert à calculer tes zones cardiaques (220 - âge). Si tu utilises l\'assistant avec ta clé, l\'IA le reçoit aussi.</string>
     <string name="share_title">Partager mes résultats</string>
     <string name="share_text">%1$s pas aujourd\'hui avec Panda Fit 🐼 #PandaFit</string>
     <string name="share_footer">Fait avec Panda Fit</string>
@@ -166,7 +166,7 @@
     <string name="training_gps_waiting">En attente du GPS…</string>
     <string name="training_last_session">DERNIÈRE SÉANCE</string>
     <string name="training_duration">Durée</string>
-    <string name="training_saved_note">Enregistré sur ton téléphone et synchronisé avec Firebase.</string>
+    <string name="training_saved_note">Enregistré sur ton téléphone.</string>
     <string name="training_background_note">Le service en arrière-plan continue de mesurer même écran éteint.</string>
 
     <string name="hc_title">Health Connect</string>
@@ -182,11 +182,10 @@
     <string name="health_score">Score Panda</string>
     <string name="health_smart_analysis">Analyse intelligente</string>
     <string name="health_today_label">aujourd\'hui</string>
-    <string name="health_privacy_note">Les données de santé sont analysées sur ton téléphone. Seuls des chiffres agrégés sont synchronisés avec ton compte Firebase anonyme.</string>
+    <string name="health_privacy_note">Les données de santé sont enregistrées et analysées sur ton téléphone. Elles n\'en sortent que si tu utilises l\'assistant avec ta clé d\'IA ou si tu les partages.</string>
 
     <string name="ai_title">Assistant IA Fitness</string>
     <string name="ai_close">fermer</string>
-    <string name="ai_privacy_body">Seules des données agrégées et anonymes sont envoyées (pas, sommeil, pouls, calories). Ton nom, ton e-mail, ton téléphone, ta position exacte et tes identifiants ne sont jamais envoyés.</string>
     <string name="ai_thinking">Réflexion…</string>
     <string name="ai_local_engine">Moteur local (rien n\'est envoyé)</string>
     <string name="ai_no_key_short">Pas de clé API d\'IA</string>
@@ -201,10 +200,10 @@
     <string name="ai_context_title">DONNÉES AGRÉGÉES QUE L\'IA VERRAIT</string>
     <string name="ai_input_hint">Écris ta question pour l\'assistant…</string>
     <string name="ai_typing">écrit…</string>
-    <string name="ai_thinking_body">Analyse de tes données agrégées…</string>
+    <string name="ai_thinking_body">Analyse de tes données…</string>
     <string name="ai_clear_chat">Effacer la conversation</string>
     <string name="ai_from_panda">Panda IA</string>
-    <string name="ai_plan_gemini">Généré par l\'IA à partir de tes données agrégées</string>
+    <string name="ai_plan_gemini">Généré par l\'IA à partir de tes données</string>
     <string name="ai_plan_local">Généré par le moteur local de Panda Fit</string>
     <string name="ai_voice_toggle_on">Activer le mode voix</string>
     <string name="ai_voice_toggle_off">Désactiver le mode voix</string>
@@ -240,9 +239,9 @@
     <string name="channel_ai_name">Assistant IA</string>
     <string name="channel_ai_desc">Conseils et rappels de l\'assistant</string>
     <string name="channel_background_name">Panda Fit en arrière-plan</string>
-    <string name="channel_background_desc">Garde bracelet, GPS et cloud synchronisés</string>
+    <string name="channel_background_desc">Garde bracelet et GPS synchronisés</string>
     <string name="notif_service_title">Panda Fit actif</string>
-    <string name="notif_service_text">Synchronisation du bracelet, du GPS et du cloud</string>
+    <string name="notif_service_text">Synchronisation du bracelet et du GPS</string>
 
     <string name="cd_listen_answer">Écouter cette réponse</string>
     <string name="cd_send">Envoyer</string>

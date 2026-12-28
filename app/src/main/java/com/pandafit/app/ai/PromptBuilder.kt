@@ -76,11 +76,23 @@ enum class AiIntent(
 
 object PromptBuilder {
 
-    /** Etiqueta que se muestra en la interfaz (transparencia para el usuario). */
-    const val PRIVACY_NOTICE: String =
-        "Panda Fit solo envia a la IA datos agregados y anonimos: pasos, distancia, " +
-            "calorias, sueño, pulso, presion y oxigeno en sangre. Nunca tu nombre, correo, " +
-            "ubicacion exacta ni identificadores."
+    /**
+     * 0.4.1: aviso que se ve en Inicio y Perfil. Dice TODO lo que puede recibir la
+     * IA: si se anade un dato nuevo al contexto, hay que anadirlo aqui y en
+     * PRIVACIDAD.md.
+     */
+    fun avisoPrivacidad(idioma: String = Idioma.actual()): String = Idioma.tr(
+        "Tus datos se guardan en tu teléfono. Si pones tu clave de IA y usas el asistente, el proveedor que elijas recibe lo que escribes y los datos que necesita: sexo, edad, peso, pasos, sueño, pulso, presión, oxígeno, agua, comidas y entrenos, y las fotos de comida que mandes. La app no añade tu nombre, tu correo ni tu ubicación.",
+        "Your data is stored on your phone. If you add your AI key and use the assistant, the provider you choose receives what you write and the data it needs: sex, age, weight, steps, sleep, heart rate, blood pressure, oxygen, water, meals and workouts, and any meal photos you send. The app doesn't add your name, email or location.",
+        "Seus dados ficam guardados no seu telefone. Se você colocar sua chave de IA e usar o assistente, o provedor que escolher recebe o que você escreve e os dados de que precisa: sexo, idade, peso, passos, sono, pulso, pressão, oxigênio, água, refeições e treinos, e as fotos de comida que enviar. O app não adiciona seu nome, e-mail nem localização.",
+        "Tes données sont enregistrées sur ton téléphone. Si tu ajoutes ta clé d'IA et utilises l'assistant, le fournisseur choisi reçoit ce que tu écris et les données nécessaires : sexe, âge, poids, pas, sommeil, pouls, tension, oxygène, eau, repas et entraînements, ainsi que les photos de repas envoyées. L'app n'ajoute ni ton nom, ni ton e-mail, ni ta position.",
+        "I tuoi dati sono salvati sul telefono. Se aggiungi la tua chiave IA e usi l'assistente, il fornitore che scegli riceve ciò che scrivi e i dati necessari: sesso, età, peso, passi, sonno, battito, pressione, ossigeno, acqua, pasti e allenamenti, e le foto dei pasti che invii. L'app non aggiunge nome, e-mail né posizione.",
+        "Deine Daten werden auf deinem Handy gespeichert. Wenn du deinen KI-Schlüssel eingibst und den Assistenten nutzt, erhält der gewählte Anbieter, was du schreibst, und die nötigen Daten: Geschlecht, Alter, Gewicht, Schritte, Schlaf, Puls, Blutdruck, Sauerstoff, Wasser, Mahlzeiten und Trainings sowie gesendete Essensfotos. Die App fügt weder Name noch E-Mail noch Standort hinzu.",
+        idioma
+    )
+
+    const val WEB_PRIVACIDAD = "https://github.com/pandaman8821/PandaFit/blob/main/PRIVACIDAD.md"
+    const val WEB_SOPORTE = "https://github.com/pandaman8821/PandaFit/issues"
 
     /**
      * Mediciones DETALLADAS de hoy (fases del sueno, horas activas, pulso

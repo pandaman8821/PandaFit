@@ -45,9 +45,9 @@ android {
         // 0.1.8: versionCode y versionName van ESCRITOS A MANO porque F-Droid los
         // lee del archivo (no sabe calcularlos). Al subir "compilacion", cambia
         // tambien las dos lineas de abajo; si no coinciden, el build se para.
-        val compilacion = 40
-        versionCode = 70
-        versionName = "0.3.10"
+        val compilacion = 41
+        versionCode = 71
+        versionName = "0.4.1"
         val k = compilacion - 1
         check(versionCode == 30 + compilacion && versionName == "${k / 100}.${(k / 10) % 10}.${k % 10 + 1}") {
             "versionCode/versionName no coinciden con compilacion = $compilacion"

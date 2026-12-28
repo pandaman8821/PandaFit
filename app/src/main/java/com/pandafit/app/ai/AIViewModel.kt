@@ -54,7 +54,6 @@ data class AiUiState(
     val voiceEnabled: Boolean = false,
     val speaking: Boolean = false,
     val error: String? = null,
-    val privacyNotice: String = PromptBuilder.PRIVACY_NOTICE,
     val lastPlan: TrainingPlan? = null,
     val usedLocalEngine: Boolean = false,
     /** 0.0.6: voz natural de IA y su estilo. */

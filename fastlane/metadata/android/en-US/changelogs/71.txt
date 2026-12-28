@@ -1,0 +1,5 @@
+* Clearer privacy: the app says exactly what data the AI receives when you use the assistant with your key, including age, weight, blood pressure, oxygen and meals.
+* Privacy policy and contact at the bottom of Profile.
+* Full version: removed the advertising permissions a library brought in. The app has no ads.
+* Removed the cloud switch, which wasn't in use.
+* Fixed the weather button covering text without location permission.

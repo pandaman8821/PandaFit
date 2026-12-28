@@ -373,8 +373,10 @@ fun ProfileScreen(
             }
 
             // -------------------------------------------------------------- NUBE
-            item { PandaSectionTitle(text = stringResource(R.string.profile_data_cloud)) }
-            item {
+            // 0.4.1: solo si hay nube de verdad (Firebase configurado). Sin ella, el
+            // interruptor prometia guardar en la nube y no hacia nada.
+            if (app.repository.firebaseReady) item { PandaSectionTitle(text = stringResource(R.string.profile_data_cloud)) }
+            if (app.repository.firebaseReady) item {
                 PandaGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp, glow = 0f, padding = 16.dp) {
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -468,7 +470,9 @@ fun ProfileScreen(
                 }
             }
 
-            item { PandaPrivacyBanner(text = stringResource(R.string.ai_privacy_body)) }
+            item { PandaPrivacyBanner(text = com.pandafit.app.ai.PromptBuilder.avisoPrivacidad()) }
+
+            item { EnlacesApp() }
 
             item {
                 Text(
@@ -486,6 +490,38 @@ fun ProfileScreen(
 // ============================================================================
 //  PIEZAS
 // ============================================================================
+
+/** 0.4.1: politica de privacidad completa y contacto (se abren en el navegador). */
+@Composable
+private fun EnlacesApp() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    fun abrir(web: String) {
+        runCatching {
+            ctx.startActivity(
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(web))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.material3.TextButton(onClick = { abrir(com.pandafit.app.ai.PromptBuilder.WEB_PRIVACIDAD) }) {
+            Text(
+                com.pandafit.app.ai.Idioma.tr(
+                    "Política de privacidad", "Privacy policy", "Política de privacidade",
+                    "Politique de confidentialité", "Informativa sulla privacy", "Datenschutzerklärung"
+                )
+            )
+        }
+        androidx.compose.material3.TextButton(onClick = { abrir(com.pandafit.app.ai.PromptBuilder.WEB_SOPORTE) }) {
+            Text(
+                com.pandafit.app.ai.Idioma.tr(
+                    "Contacto y soporte", "Contact and support", "Contato e suporte",
+                    "Contact et assistance", "Contatti e assistenza", "Kontakt und Support"
+                )
+            )
+        }
+    }
+}
 
 @Composable
 private fun coloresSlider(color: Color) = SliderDefaults.colors(

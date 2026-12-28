@@ -1,4 +1,4 @@
-<p><b>Panda Fit</b> es una app de salud y entrenamiento que te ayuda a moverte más, dormir mejor y entender lo que mide tu pulsera. Tus datos se quedan en tu teléfono.</p>
+<p><b>Panda Fit</b> es una app de salud y entrenamiento que te ayuda a moverte más, dormir mejor y entender lo que mide tu pulsera. Tus datos se guardan en tu teléfono.</p>
 
 <p><b>Qué hace</b></p>
 <ul>
@@ -13,6 +13,6 @@
 <li>Disponible en español, inglés, portugués, francés, italiano y alemán.</li>
 </ul>
 
-<p><b>Privacidad</b>: esta versión no tiene anuncios, ni rastreadores, ni nube. Al asistente de IA solo se le envían datos agregados y anónimos, y solo si tú añades una clave.</p>
+<p><b>Privacidad</b>: esta versión no tiene anuncios, ni rastreadores, ni nube. Si añades tu clave y usas el asistente de IA, el proveedor que elijas recibe lo que escribes y los datos que necesita, como sexo, edad, peso, sueño, pulso, presión, oxígeno o entrenos.</p>
 
 <p><b>Pulseras</b>: probada con pulseras de la familia DaFit/Moyoung (por ejemplo K56 Pro).</p>

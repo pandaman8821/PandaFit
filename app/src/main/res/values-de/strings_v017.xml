@@ -47,7 +47,7 @@
     <string name="report_failed">Bericht konnte nicht erstellt werden: %1$s</string>
 
     <string name="wl_hello">Hallo! Ich bin Panda Fit 🐼</string>
-    <string name="wl_intro">Ich helfe dir, dich mehr zu bewegen, besser zu schlafen und zu verstehen, was dein Armband misst. Deine Daten bleiben auf deinem Handy.</string>
+    <string name="wl_intro">Ich helfe dir, dich mehr zu bewegen, besser zu schlafen und zu verstehen, was dein Armband misst. Deine Daten werden auf deinem Handy gespeichert.</string>
     <string name="wl_about_title">Über dich</string>
     <string name="wl_about_sub">So berechne ich Kalorien, Distanz und Pulszonen genauer.</string>
     <string name="wl_sex">Geschlecht</string>
@@ -235,7 +235,7 @@
     <string name="ai_memory_count">Ich erinnere mich an %1$d Dinge über dich (nur auf diesem Handy).</string>
     <string name="ai_memory_forget">Alles vergessen</string>
 
-    <string name="ai_welcome">**Hallo, ich bin dein KI-Fitnessassistent von Panda Fit** 🐼\n\nIch kann deine heutigen Daten (zusammengefasst und anonym) nutzen, um:\n- einen **Trainingsplan** für dich zu erstellen.\n- dir **Motivation** und tägliche Erinnerungen zu geben.\n- deinen **Fortschritt** zusammenzufassen und vor Risiken zu warnen.\n- dir einen **Entspannungsplan** vorzuschlagen, wenn du wenig schläfst.</string>
+    <string name="ai_welcome">**Hallo, ich bin dein KI-Fitnessassistent von Panda Fit** 🐼\n\nIch kann deine heutigen Daten nutzen, um:\n- einen **Trainingsplan** für dich zu erstellen.\n- dir **Motivation** und tägliche Erinnerungen zu geben.\n- deinen **Fortschritt** zusammenzufassen und vor Risiken zu warnen.\n- dir einen **Entspannungsplan** vorzuschlagen, wenn du wenig schläfst.</string>
     <string name="ai_welcome_key">Aktiver Anbieter: **%1$s** (Schlüssel verschlüsselt gespeichert). Frag mich, was du willst.</string>
     <string name="ai_welcome_nokey">In den **Einstellungen** kannst du Gemini, OpenAI, DeepSeek oder Claude wählen und deinen verschlüsselten Schlüssel einfügen. Bis dahin antworte ich mit der lokalen Engine.</string>
     <string name="ai_msg_add_key">Füge deinen %1$s-Schlüssel in den Chat-Einstellungen hinzu, um die KI zu nutzen.</string>

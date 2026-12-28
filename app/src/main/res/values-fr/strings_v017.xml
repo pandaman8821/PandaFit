@@ -47,7 +47,7 @@
     <string name="report_failed">Impossible de créer le rapport : %1$s</string>
 
     <string name="wl_hello">Salut ! Je suis Panda Fit 🐼</string>
-    <string name="wl_intro">Je t\'aide à bouger plus, mieux dormir et comprendre ce que mesure ton bracelet. Tes données restent sur ton téléphone.</string>
+    <string name="wl_intro">Je t\'aide à bouger plus, mieux dormir et comprendre ce que mesure ton bracelet. Tes données sont enregistrées sur ton téléphone.</string>
     <string name="wl_about_title">À propos de toi</string>
     <string name="wl_about_sub">Ainsi je calcule mieux tes calories, ta distance et tes zones cardiaques.</string>
     <string name="wl_sex">Sexe</string>
@@ -235,7 +235,7 @@
     <string name="ai_memory_count">Je me souviens de %1$d choses sur toi (uniquement sur ce téléphone).</string>
     <string name="ai_memory_forget">Tout oublier</string>
 
-    <string name="ai_welcome">**Salut, je suis ton Assistant IA Fitness Panda Fit** 🐼\n\nJe peux utiliser tes données du jour (agrégées et anonymes) pour :\n- Créer un **plan d\'entraînement** sur mesure.\n- Te donner de la **motivation** et des rappels quotidiens.\n- Résumer tes **progrès** et t\'alerter des risques.\n- Te proposer un **plan de relaxation** si tu dors peu.</string>
+    <string name="ai_welcome">**Salut, je suis ton Assistant IA Fitness Panda Fit** 🐼\n\nJe peux utiliser tes données du jour pour :\n- Créer un **plan d\'entraînement** sur mesure.\n- Te donner de la **motivation** et des rappels quotidiens.\n- Résumer tes **progrès** et t\'alerter des risques.\n- Te proposer un **plan de relaxation** si tu dors peu.</string>
     <string name="ai_welcome_key">Fournisseur actif : **%1$s** (clé enregistrée chiffrée). Demande-moi ce que tu veux.</string>
     <string name="ai_welcome_nokey">Dans **Réglages**, tu peux choisir Gemini, OpenAI, DeepSeek ou Claude et coller ta clé chiffrée. En attendant, je réponds avec le moteur local.</string>
     <string name="ai_msg_add_key">Ajoute ta clé %1$s dans les réglages du chat pour utiliser l\'IA.</string>

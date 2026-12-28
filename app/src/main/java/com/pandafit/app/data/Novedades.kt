@@ -23,6 +23,50 @@ object Novedades {
     private const val K_VISTA = "ultima_version_vista"
 
     val LISTA: List<Novedad> = listOf(
+        Novedad(71, "0.4.1") {
+            listOf(
+                Idioma.tr(
+                    "Privacidad más clara: ahora la app dice exactamente qué datos recibe la IA cuando usas el asistente con tu clave. Incluye edad, peso, presión, oxígeno y comidas, que antes no se decían en todos los avisos.",
+                    "Clearer privacy: the app now says exactly what data the AI receives when you use the assistant with your key. It includes age, weight, blood pressure, oxygen and meals, which not every notice mentioned before.",
+                    "Privacidade mais clara: agora o app diz exatamente quais dados a IA recebe quando você usa o assistente com sua chave. Inclui idade, peso, pressão, oxigênio e refeições, que antes não apareciam em todos os avisos.",
+                    "Confidentialité plus claire : l'app indique maintenant exactement quelles données l'IA reçoit quand tu utilises l'assistant avec ta clé. Cela inclut l'âge, le poids, la tension, l'oxygène et les repas, que tous les avis ne mentionnaient pas.",
+                    "Privacy più chiara: ora l'app dice esattamente quali dati riceve l'IA quando usi l'assistente con la tua chiave. Include età, peso, pressione, ossigeno e pasti, che prima non comparivano in tutti gli avvisi.",
+                    "Klarerer Datenschutz: Die App sagt jetzt genau, welche Daten die KI erhält, wenn du den Assistenten mit deinem Schlüssel nutzt. Dazu gehören Alter, Gewicht, Blutdruck, Sauerstoff und Mahlzeiten, die bisher nicht in allen Hinweisen standen."
+                ) to false,
+                Idioma.tr(
+                    "En Perfil, abajo del todo, tienes la política de privacidad y el contacto.",
+                    "At the bottom of Profile you'll find the privacy policy and contact.",
+                    "No fim do Perfil você encontra a política de privacidade e o contato.",
+                    "Tout en bas du Profil, tu trouveras la politique de confidentialité et le contact.",
+                    "In fondo al Profilo trovi l'informativa sulla privacy e i contatti.",
+                    "Ganz unten im Profil findest du die Datenschutzerklärung und den Kontakt."
+                ) to false,
+                Idioma.tr(
+                    "Quitados los permisos de publicidad que traía una librería: la app no tiene anuncios.",
+                    "Removed the advertising permissions a library brought in: the app has no ads.",
+                    "Removidas as permissões de publicidade que uma biblioteca trazia: o app não tem anúncios.",
+                    "Suppression des autorisations publicitaires apportées par une bibliothèque : l'app n'a pas de publicité.",
+                    "Rimossi i permessi pubblicitari portati da una libreria: l'app non ha pubblicità.",
+                    "Werbe-Berechtigungen einer Bibliothek entfernt: Die App hat keine Werbung."
+                ) to true,
+                Idioma.tr(
+                    "Quitado el interruptor de la nube, que no estaba en uso: tus datos se quedan en el teléfono.",
+                    "Removed the cloud switch, which wasn't in use: your data stays on your phone.",
+                    "Removido o botão da nuvem, que não estava em uso: seus dados ficam no telefone.",
+                    "Suppression de l'option cloud, qui n'était pas utilisée : tes données restent sur ton téléphone.",
+                    "Rimosso l'interruttore del cloud, che non era in uso: i tuoi dati restano sul telefono.",
+                    "Cloud-Schalter entfernt, der nicht in Gebrauch war: Deine Daten bleiben auf dem Handy."
+                ) to false,
+                Idioma.tr(
+                    "Corregido: el botón del clima tapaba el texto si no habías dado la ubicación.",
+                    "Fixed: the weather button covered the text if you hadn't allowed location.",
+                    "Corrigido: o botão do clima cobria o texto se você não tivesse permitido a localização.",
+                    "Corrigé : le bouton météo cachait le texte si la localisation n'était pas autorisée.",
+                    "Corretto: il pulsante del meteo copriva il testo se non avevi consentito la posizione.",
+                    "Behoben: Die Wetter-Schaltfläche verdeckte den Text, wenn der Standort nicht erlaubt war."
+                ) to true
+            )
+        },
         Novedad(70, "0.3.10") {
             listOf(
                 Idioma.tr(

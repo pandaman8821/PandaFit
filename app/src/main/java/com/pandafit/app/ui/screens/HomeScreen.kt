@@ -364,7 +364,7 @@ fun HomeScreen(
             }
         }
 
-        item(key = "privacidad") { PandaPrivacyBanner(text = com.pandafit.app.ai.PromptBuilder.PRIVACY_NOTICE) }
+        item(key = "privacidad") { PandaPrivacyBanner(text = com.pandafit.app.ai.PromptBuilder.avisoPrivacidad()) }
     }
 
     if (personalizar) {
