@@ -1,0 +1,2 @@
+* Versión final con firma propia: más segura y más ligera.
+* Se instala como una app nueva, al lado de la anterior. En la vieja: haz una copia de seguridad. En la nueva: restáurala y vuelve a poner tus claves de IA. Borra la vieja solo cuando compruebes que está todo.

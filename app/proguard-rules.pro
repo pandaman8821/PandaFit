@@ -2,6 +2,11 @@
 #  Panda Fit - Reglas ProGuard/R8
 #  Mantiene la serializacion de kotlinx (respuestas de Gemini y Firestore)
 # ============================================================================
+# La app es de codigo abierto: no hace falta ofuscar. Asi el registro de errores
+# (Extras) sale con nombres y lineas que se entienden.
+-dontobfuscate
+-keepattributes SourceFile,LineNumberTable
+
 -keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod
 -keepclassmembers class kotlinx.serialization.json.** { *; }
 -keep,includedescriptorclasses class com.pandafit.app.**$$serializer { *; }

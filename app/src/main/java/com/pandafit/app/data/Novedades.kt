@@ -23,6 +23,18 @@ object Novedades {
     private const val K_VISTA = "ultima_version_vista"
 
     val LISTA: List<Novedad> = listOf(
+        Novedad(70, "0.3.10") {
+            listOf(
+                Idioma.tr(
+                    "Versión final con firma propia: más segura y más ligera. Si vienes de una versión anterior, comprueba que tus datos están aquí antes de borrar la app vieja.",
+                    "Final build with its own signature: safer and lighter. If you come from an earlier version, check that your data is here before deleting the old app.",
+                    "Versão final com assinatura própria: mais segura e mais leve. Se você vem de uma versão anterior, confira se seus dados estão aqui antes de apagar o app antigo.",
+                    "Version finale avec sa propre signature : plus sûre et plus légère. Si tu viens d'une version précédente, vérifie que tes données sont ici avant de supprimer l'ancienne app.",
+                    "Versione finale con firma propria: più sicura e più leggera. Se vieni da una versione precedente, controlla che i tuoi dati siano qui prima di eliminare la vecchia app.",
+                    "Endgültige Version mit eigener Signatur: sicherer und schlanker. Wenn du von einer früheren Version kommst, prüfe, ob deine Daten hier sind, bevor du die alte App löschst."
+                ) to false
+            )
+        },
         Novedad(69, "0.3.9") {
             listOf(
                 Idioma.tr(

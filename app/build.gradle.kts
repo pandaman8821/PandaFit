@@ -45,9 +45,9 @@ android {
         // 0.1.8: versionCode y versionName van ESCRITOS A MANO porque F-Droid los
         // lee del archivo (no sabe calcularlos). Al subir "compilacion", cambia
         // tambien las dos lineas de abajo; si no coinciden, el build se para.
-        val compilacion = 39
-        versionCode = 69
-        versionName = "0.3.9"
+        val compilacion = 40
+        versionCode = 70
+        versionName = "0.3.10"
         val k = compilacion - 1
         check(versionCode == 30 + compilacion && versionName == "${k / 100}.${(k / 10) % 10}.${k % 10 + 1}") {
             "versionCode/versionName no coinciden con compilacion = $compilacion"
@@ -85,10 +85,9 @@ android {
         create("completa") {
             dimension = "distribucion"
             isDefault = true
-            // El release de esta version se firma con la clave de depuracion para
-            // poder instalarlo en pruebas sin keystore propio. La de F-Droid sale
-            // SIN firmar: F-Droid la firma con su propia clave.
-            signingConfig = signingConfigs.getByName("debug")
+            // 0.3.10: el release de las DOS versiones sale SIN firmar. Los APK que
+            // se publican en GitHub se firman aparte con la clave propia, que nunca
+            // esta en el proyecto; F-Droid firma la suya con su propia clave.
         }
         create("fdroid") {
             dimension = "distribucion"

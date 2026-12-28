@@ -1,0 +1,2 @@
+* Final build with its own signature: safer and lighter.
+* It installs as a new app, next to the old one. In the old app: make a backup. In the new one: restore it and enter your AI keys again. Delete the old app only once you have checked everything is there.

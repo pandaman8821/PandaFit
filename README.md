@@ -23,6 +23,8 @@ App de fitness para Android con pulsera inteligente (compatible DaFit / Moyoung)
 ## Descarga
 Las versiones (APK) están en **[Releases](../../releases)**.
 
+Desde la 0.3.10 los APK van en modo final y con firma propia, así que se instalan como una app nueva al lado de la anterior. Para pasar tus datos: haz una copia de seguridad en la app vieja, restáurala en la nueva, vuelve a poner tus claves de IA y borra la vieja solo cuando compruebes que está todo.
+
 ## Privacidad
 Tus datos se guardan en el teléfono. A la IA solo se envían datos agregados y anónimos, y las claves de IA se guardan cifradas en el dispositivo.
 
@@ -39,7 +41,8 @@ Requiere JDK 17 o superior y el SDK de Android (compileSdk 36).
 
 ```
 ./gradlew :app:assembleCompletaDebug     # versión completa
-./gradlew :app:assembleFdroidRelease     # versión F-Droid (sin firmar)
+./gradlew :app:assembleCompletaRelease   # versión completa final (sin firmar)
+./gradlew :app:assembleFdroidRelease     # versión F-Droid final (sin firmar)
 ./gradlew :app:testCompletaDebugUnitTest # pruebas
 ```
 
